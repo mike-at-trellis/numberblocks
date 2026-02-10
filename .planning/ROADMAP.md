@@ -13,7 +13,7 @@ Transform the existing Phaser 3 prototype (static Numberblock rendering) into a 
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation + Movement** - Modernize to TypeScript/Vite, get a Numberblock walking and jumping around Numberland
-- [ ] **Phase 2: Core Mechanics** - Build combine/split with undo, visual feedback, and the HUD that supports it
+- [x] **Phase 2: Core Mechanics** - Build combine/split with undo, visual feedback, and the HUD that supports it
 - [ ] **Phase 3: Characters + Story** - Add NPC personalities, story thread, and celebration moments so the world has meaning before levels are designed
 - [ ] **Phase 4: Puzzles + Progression** - Assemble puzzle levels driven by the story, with gates, collectibles, audio, save system, and level select
 
@@ -48,8 +48,8 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- State machine, NPC entities, NumberManager, combine mechanic with body-swap and VFX
-- [ ] 02-02-PLAN.md -- Split mechanic with visual chooser, undo/reset, HUD overlay, and split VFX
+- [x] 02-01-PLAN.md -- State machine, NPC entities, NumberManager, combine mechanic with body-swap and VFX
+- [x] 02-02-PLAN.md -- Split mechanic with visual chooser, undo/reset, HUD overlay, and split VFX
 
 ### Phase 3: Characters + Story
 **Goal**: NPC Numberblocks have personality, a light story connects the levels, and celebration moments are defined -- the narrative foundation that puzzle levels will be designed around
@@ -89,6 +89,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | Phase | Plans Complete | Status | Completed |
 |-------|---------------|--------|-----------|
 | 1. Foundation + Movement | 2/2 | ✓ Complete | 2026-02-10 |
-| 2. Core Mechanics | 0/2 | Not started | - |
+| 2. Core Mechanics | 2/2 | ✓ Complete | 2026-02-10 |
 | 3. Characters + Story | 0/1 | Not started | - |
 | 4. Puzzles + Progression | 0/2 | Not started | - |
