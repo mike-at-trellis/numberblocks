@@ -5,32 +5,32 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Solving math puzzles by physically transforming -- combining blocks to add, splitting to subtract -- so the player *does* math rather than answering questions about it.
-**Current focus:** Phase 1: Foundation + Movement
+**Current focus:** Phase 1 complete, ready to verify
 
 ## Current Position
 
 Phase: 1 of 4 (Foundation + Movement)
-Plan: 1 of 2 in current phase
-Status: Executing
-Last activity: 2026-02-10 -- Completed 01-01-PLAN.md (Vite migration + texture-cached rendering)
+Plan: 2 of 2 in current phase
+Status: Phase execution complete, pending verification
+Last activity: 2026-02-10 -- Completed 01-02-PLAN.md (player movement, start screen, backgrounds)
 
-Progress: [#.........] 10%
+Progress: [##........] 25%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
-- Average duration: 2min
-- Total execution time: 0.03 hours
+- Total plans completed: 2
+- Average duration: 3.5min
+- Total execution time: 0.12 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation-movement | 1/2 | 2min | 2min |
+| 01-foundation-movement | 2/2 | 7min | 3.5min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (2min)
+- Last 5 plans: 01-01 (2min), 01-02 (5min)
 - Trend: -
 
 *Updated after each plan completion*
@@ -50,6 +50,10 @@ Recent decisions affecting current work:
 - Simplified single-color rendering for 11-20 (ones digit color) -- multi-color deferred to Phase 2
 - Number text overlay skipped from baked textures -- face and shape sufficient for Phase 1
 - MAX_DISPLAY_HEIGHT=120px with uniform scaling for tall Numberblocks
+- Fixed 48x60px physics body for all Numberblock numbers
+- Arms and feet baked into texture, walk animation via body tilt tween
+- Floating numberlings above all Numberblocks for identification
+- Respawn cancels pending click-to-move targets
 
 ### Pending Todos
 
@@ -62,5 +66,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Completed 01-01-PLAN.md
-Resume file: .planning/phases/01-foundation-movement/01-01-SUMMARY.md
+Stopped at: Phase 1 execution complete, running verification
+Resume file: .planning/phases/01-foundation-movement/01-02-SUMMARY.md
