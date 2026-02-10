@@ -59,10 +59,10 @@ Plans:
   1. NPC Numberblocks in levels have personality animations tied to their number (Four loves being square, Three juggles)
   2. A light story thread defines narrative purpose for each level (e.g. "help the Numberblocks find each other") -- this is the design blueprint that drives level creation in Phase 4
   3. Celebration sequence is built and testable: confetti, character dance animation, and musical sting trigger on demand
-**Plans**: TBD
+**Plans:** 1 plan
 
 Plans:
-- [ ] 03-01: NPC personality system, story thread design, and celebration sequences
+- [ ] 03-01-PLAN.md -- NPC personality system with idle animations and speech bubbles, celebration system with confetti/dance/character reveal, story data for 5 levels, CutsceneScene and HubScene
 
 ### Phase 4: Puzzles + Progression
 **Goal**: 3-5 complete levels designed around the story thread, with number-gated puzzles, collectibles, audio, save system, and level select -- a playable game from start to finish
