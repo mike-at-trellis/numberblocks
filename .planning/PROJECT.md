@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A browser-based 2D platformer/puzzle game where a 4.5-year-old plays as a Numberblock character in Numberland. She walks around, meets other Numberblocks, and solves puzzles by physically combining with or splitting from other blocks — the show's "hop on top" mechanic IS the gameplay. Built with Phaser 3, targeting desktop browsers with keyboard and mouse controls.
+A browser-based 2D platformer/puzzle game where a 4.5-year-old plays as a Numberblock character in Numberland. She walks around, meets other Numberblocks, and solves puzzles by physically combining with or splitting from other blocks — the show's "hop on top" mechanic IS the gameplay. A light story thread ties the levels together and keeps her engaged. Built with Phaser 3, targeting desktop browsers.
 
 ## Core Value
 
@@ -26,22 +26,22 @@ Solving math puzzles by physically transforming — combining blocks to add, spl
 - [ ] Number-gated puzzles (doors/obstacles requiring a specific number to pass)
 - [ ] NPC Numberblocks that can be interacted with
 - [ ] 3-5 linear levels with increasing difficulty
-- [ ] Numbers 1-20 range
+- [ ] Numbers 1-100 range (most puzzles 1-20, higher numbers available)
 - [ ] Level progression — completing a level unlocks the next
 - [ ] Meet new Numberblock characters as rewards
 - [ ] Collectible items (stars or similar)
 - [ ] No-failure design: always undo/retry, no punishment, pure experimentation
 - [ ] Numberland visual theme faithful to the show aesthetic
+- [ ] Sound effects and music
+- [ ] Save system — persist level unlock state in a simple hand-editable file
+- [ ] Light story thread connecting levels (not cutscenes, but narrative purpose to each level)
 
 ### Out of Scope
 
 - Quiz-style math questions — puzzles are physical/transformation only
 - Mobile/tablet touch controls — desktop browser only for v1
-- Numbers beyond 20 — keeping scope manageable
 - Multiplayer — single player only
-- Sound/music — visual-first for v1
-- Save system / persistent progress — can be added later
-- Story cutscenes — gameplay-driven, no narrative sequences
+- Heavy cutscenes or dialogue trees — story is light and gameplay-driven
 
 ## Context
 
@@ -50,15 +50,13 @@ Solving math puzzles by physically transforming — combining blocks to add, spl
 - Characters have personalities tied to their number properties (Four loves squares, Seven is rainbow-colored)
 - Target player: 4.5 years old, can count past 100, understands subtraction and multiplication concepts (still learning), knows zero, negatives, and infinity
 - Existing codebase: Phaser 3 setup with static rendering of Numberblocks 1-10 (colors, faces, block layouts)
-- No build system — plain JS loaded via CDN, runs from static files
+- Developer is a principal engineer (20+ years) — proper build tooling and engineering practices are welcome
 
 ## Constraints
 
 - **Tech stack**: Phaser 3 (already in use) — no framework changes
 - **Platform**: Desktop browser with keyboard + mouse
 - **Age-appropriate**: All interactions must be intuitive for a 4.5-year-old — no text-heavy UI, no complex menus
-- **No build tooling**: Keep the zero-build-step simplicity (CDN + static files)
-- **Number range**: 1-20 for all puzzles and transformations
 
 ## Key Decisions
 
@@ -70,6 +68,9 @@ Solving math puzzles by physically transforming — combining blocks to add, spl
 | No-failure design | Age-appropriate — experimentation over punishment | — Pending |
 | Linear levels (not open world) | Clear progression for v1, simpler to build | — Pending |
 | Desktop browser only | Where she'll actually play it, simplifies controls | — Pending |
+| Build tooling OK | Developer is experienced — proper toolchain welcome | — Pending |
+| Sound/music in v1 | Essential for engagement with a 4.5-year-old | — Pending |
+| Simple file-based save | Parent can hand-edit if needed | — Pending |
 
 ---
-*Last updated: 2026-02-10 after initialization*
+*Last updated: 2026-02-10 after user review*
