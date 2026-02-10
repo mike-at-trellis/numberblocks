@@ -5,33 +5,34 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Solving math puzzles by physically transforming -- combining blocks to add, splitting to subtract -- so the player *does* math rather than answering questions about it.
-**Current focus:** Phase 1 complete, ready to plan Phase 2
+**Current focus:** Phase 2 in progress -- combine mechanic complete, split mechanic next
 
 ## Current Position
 
-Phase: 1 of 4 (Foundation + Movement)
-Plan: 2 of 2 in current phase
-Status: Phase 1 verified and complete
-Last activity: 2026-02-10 -- Completed 01-02-PLAN.md (player movement, start screen, backgrounds)
+Phase: 2 of 4 (Core Mechanics)
+Plan: 1 of 2 in current phase
+Status: Plan 02-01 complete, ready for 02-02
+Last activity: 2026-02-10 -- Completed 02-01-PLAN.md (combine mechanic with state machine, VFX, physics NPCs)
 
-Progress: [##........] 25%
+Progress: [###.......] 37%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 3.5min
-- Total execution time: 0.12 hours
+- Total plans completed: 3
+- Average duration: 2.7min
+- Total execution time: 0.13 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation-movement | 2/2 | 7min | 3.5min |
+| 02-core-mechanics | 1/2 | 1min | 1min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (2min), 01-02 (5min)
-- Trend: -
+- Last 5 plans: 01-01 (2min), 01-02 (5min), 02-01 (1min)
+- Trend: improving
 
 *Updated after each plan completion*
 
@@ -54,6 +55,8 @@ Recent decisions affecting current work:
 - Arms and feet baked into texture, walk animation via body tilt tween
 - Floating numberlings above all Numberblocks for identification
 - Respawn cancels pending click-to-move targets
+- PlayerBlock.baseScale made public for VFX animation access
+- NPC shake feedback (x oscillation) for blocked combines rather than text/sound
 
 ### Pending Todos
 
@@ -66,5 +69,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Phase 1 verified and complete, ready to plan Phase 2
-Resume file: .planning/phases/01-foundation-movement/01-VERIFICATION.md
+Stopped at: Completed 02-01-PLAN.md (combine mechanic)
+Resume file: .planning/phases/02-core-mechanics/02-01-SUMMARY.md
