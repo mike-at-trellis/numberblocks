@@ -9,6 +9,8 @@ export class StartScene extends Phaser.Scene {
 
     preload(): void {
         this.load.image('nb-logo', 'assets/nb.jpg');
+        this.load.audio('music-game', 'assets/in-game.mp3');
+        this.load.audio('music-hub', 'assets/splash-etc.mp3');
     }
 
     create(): void {
