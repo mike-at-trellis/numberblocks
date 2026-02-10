@@ -9,6 +9,7 @@ import { NPCBlock } from '../entities/NPCBlock';
 import { NumberManager } from '../managers/NumberManager';
 import { ActionStack } from '../managers/ActionStack';
 import { VFXSystem } from '../rendering/VFXSystem';
+import { NPCPersonality } from '../systems/NPCPersonality';
 import { EventBus } from '../EventBus';
 
 const WORLD_WIDTH = 3200;
@@ -24,6 +25,7 @@ export class GameScene extends Phaser.Scene {
     private numberManager!: NumberManager;
     private actionStack!: ActionStack;
     private vfx!: VFXSystem;
+    private personality!: NPCPersonality;
     private npcGroup!: Phaser.Physics.Arcade.Group;
     private jumpTarget: NPCBlock | null = null; // NPC we're jumping toward for combine
     private pendingCombineTarget: NPCBlock | null = null; // NPC we're walking toward before jumping
@@ -49,6 +51,7 @@ export class GameScene extends Phaser.Scene {
         this.numberManager = undefined!;
         this.actionStack = undefined!;
         this.vfx = undefined!;
+        this.personality = undefined!;
         this.npcGroup = undefined!;
         this.jumpTarget = null;
         this.pendingCombineTarget = null;
@@ -133,6 +136,9 @@ export class GameScene extends Phaser.Scene {
         this.actionStack = new ActionStack();
         this.vfx = new VFXSystem(this);
 
+        // --- NPC Personality system ---
+        this.personality = new NPCPersonality(this, this.player, this.stateMachine);
+
         // --- Input handler ---
         this.inputHandler = new InputHandler(this, this.player);
         this.inputHandler.setStateMachine(this.stateMachine);
@@ -160,6 +166,7 @@ export class GameScene extends Phaser.Scene {
             const npcBlock = new NPCBlock(this, npc.x, GROUND_Y, npc.n);
             npcBlock.setDepth(5);
             this.npcGroup.add(npcBlock);
+            this.personality.register(npcBlock);
         }
 
         // NPC colliders (no overlap -- combine is now triggered by landing on top)
@@ -199,6 +206,9 @@ export class GameScene extends Phaser.Scene {
 
         // Clean up on scene shutdown
         this.events.on('shutdown', () => {
+            if (this.personality) {
+                this.personality.destroy();
+            }
             if (this.inputHandler) {
                 this.inputHandler.destroy();
             }
@@ -489,6 +499,9 @@ export class GameScene extends Phaser.Scene {
         }
         if (this.respawnSystem) {
             this.respawnSystem.update();
+        }
+        if (this.personality) {
+            this.personality.update();
         }
 
         // Check if player has walked close enough to pending NPC combine target

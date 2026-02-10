@@ -5,12 +5,15 @@ import { generateNumberBlockTexture, createNumberling } from '../rendering/Numbe
 export class NPCBlock extends Phaser.Physics.Arcade.Sprite {
     private npcNumber: number;
     private numberling: Phaser.GameObjects.Text;
+    public baseScale: number = 1;
+    public originalY: number;
 
     constructor(scene: Phaser.Scene, x: number, y: number, n: number) {
         const key = generateNumberBlockTexture(scene, n);
         super(scene, x, y, key);
 
         this.npcNumber = n;
+        this.originalY = y;
 
         scene.add.existing(this);
         scene.physics.add.existing(this);
@@ -28,8 +31,8 @@ export class NPCBlock extends Phaser.Physics.Arcade.Sprite {
         const frame = scene.textures.get(key).get();
         let spriteDisplayH = frame.height;
         if (frame.height > MAX_DISPLAY_HEIGHT) {
-            const scale = MAX_DISPLAY_HEIGHT / frame.height;
-            this.setScale(scale);
+            this.baseScale = MAX_DISPLAY_HEIGHT / frame.height;
+            this.setScale(this.baseScale);
             spriteDisplayH = MAX_DISPLAY_HEIGHT;
         }
 
@@ -42,6 +45,10 @@ export class NPCBlock extends Phaser.Physics.Arcade.Sprite {
 
     getNumber(): number {
         return this.npcNumber;
+    }
+
+    getBaseScale(): number {
+        return this.baseScale;
     }
 
     destroy(fromScene?: boolean): void {
