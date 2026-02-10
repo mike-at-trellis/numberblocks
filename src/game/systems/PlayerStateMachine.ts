@@ -1,11 +1,12 @@
-export type PlayerState = 'IDLE' | 'WALKING' | 'COMBINING' | 'SPLITTING' | 'CHOOSING_SPLIT';
+export type PlayerState = 'IDLE' | 'WALKING' | 'COMBINING' | 'SPLITTING' | 'CHOOSING_SPLIT' | 'JUMPING_TO_COMBINE';
 
 const TRANSITIONS: Record<PlayerState, PlayerState[]> = {
-    IDLE:           ['WALKING', 'COMBINING', 'CHOOSING_SPLIT'],
-    WALKING:        ['IDLE', 'COMBINING', 'CHOOSING_SPLIT'],
-    COMBINING:      ['IDLE'],
-    SPLITTING:      ['IDLE'],
-    CHOOSING_SPLIT: ['SPLITTING', 'IDLE'],
+    IDLE:               ['WALKING', 'COMBINING', 'CHOOSING_SPLIT', 'JUMPING_TO_COMBINE'],
+    WALKING:            ['IDLE', 'COMBINING', 'CHOOSING_SPLIT', 'JUMPING_TO_COMBINE'],
+    COMBINING:          ['IDLE'],
+    SPLITTING:          ['IDLE'],
+    CHOOSING_SPLIT:     ['SPLITTING', 'IDLE'],
+    JUMPING_TO_COMBINE: ['COMBINING', 'IDLE'],
 };
 
 export class PlayerStateMachine {
@@ -16,7 +17,7 @@ export class PlayerStateMachine {
     }
 
     get isLocked(): boolean {
-        return this.state === 'COMBINING' || this.state === 'SPLITTING' || this.state === 'CHOOSING_SPLIT';
+        return this.state === 'COMBINING' || this.state === 'SPLITTING' || this.state === 'CHOOSING_SPLIT' || this.state === 'JUMPING_TO_COMBINE';
     }
 
     canTransition(to: PlayerState): boolean {

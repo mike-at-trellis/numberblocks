@@ -25,6 +25,7 @@ export class GameScene extends Phaser.Scene {
     private actionStack!: ActionStack;
     private vfx!: VFXSystem;
     private npcGroup!: Phaser.Physics.Arcade.Group;
+    private jumpTarget: NPCBlock | null = null; // NPC we're jumping toward for combine
 
     // Bound EventBus listener references for cleanup
     private onSplitRequested!: () => void;
@@ -48,6 +49,7 @@ export class GameScene extends Phaser.Scene {
         this.actionStack = undefined!;
         this.vfx = undefined!;
         this.npcGroup = undefined!;
+        this.jumpTarget = null;
     }
 
     create(): void {
@@ -150,13 +152,15 @@ export class GameScene extends Phaser.Scene {
             this.npcGroup.add(npcBlock);
         }
 
-        // NPC colliders and overlap
+        // NPC colliders (no overlap -- combine is now triggered by landing on top)
         this.physics.add.collider(this.npcGroup, this.platforms);
-        this.physics.add.overlap(
-            this.player,
-            this.npcGroup,
-            (_player, npc) => this.handleCombine(npc as NPCBlock)
-        );
+
+        // Click-on-NPC to jump and combine
+        this.input.on('gameobjectdown', (_pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.GameObject) => {
+            if (gameObject instanceof NPCBlock) {
+                this.handleNPCClick(gameObject);
+            }
+        });
 
         // Snapshot initial state for undo/reset
         this.actionStack.setInitialState(
@@ -188,6 +192,8 @@ export class GameScene extends Phaser.Scene {
             if (this.inputHandler) {
                 this.inputHandler.destroy();
             }
+            this.input.off('gameobjectdown');
+            this.jumpTarget = null;
             EventBus.off('split-requested', this.onSplitRequested);
             EventBus.off('split-chosen', this.onSplitChosen);
             EventBus.off('split-cancelled', this.onSplitCancelled);
@@ -198,8 +204,11 @@ export class GameScene extends Phaser.Scene {
     }
 
     private handleCombine(npc: NPCBlock): void {
-        // Guard: only combine from valid states (IDLE/WALKING)
+        // Guard: only combine from valid states (IDLE/WALKING/JUMPING_TO_COMBINE)
         if (!this.stateMachine.canTransition('COMBINING')) return;
+
+        // Clear jump target
+        this.jumpTarget = null;
 
         const playerNum = this.player.getNumber();
         const npcNum = npc.getNumber();
@@ -221,6 +230,11 @@ export class GameScene extends Phaser.Scene {
 
         // Lock state -- no further input or combines during animation
         this.stateMachine.transition('COMBINING');
+
+        // Stop player movement on combine
+        const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
+        playerBody.setVelocityX(0);
+        playerBody.setVelocityY(0);
 
         const newNumber = this.numberManager.combine(playerNum, npcNum);
 
@@ -252,6 +266,90 @@ export class GameScene extends Phaser.Scene {
         // Notify UI/other systems
         EventBus.emit('player-number-changed', { number: newNumber });
         EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
+    }
+
+    /**
+     * Handle clicking on an NPC: make the player jump/arc toward the NPC to land on top.
+     */
+    private handleNPCClick(npc: NPCBlock): void {
+        // Guard: only from IDLE/WALKING states
+        if (!this.stateMachine.canTransition('JUMPING_TO_COMBINE')) return;
+
+        // Block if result would exceed 20
+        const playerNum = this.player.getNumber();
+        const npcNum = npc.getNumber();
+        if (!this.numberManager.canCombine(playerNum, npcNum)) {
+            // Shake feedback
+            this.tweens.add({
+                targets: npc,
+                x: { from: npc.x - 3, to: npc.x + 3 },
+                duration: 50,
+                yoyo: true,
+                repeat: 3,
+                onComplete: () => { npc.x = Math.round(npc.x); },
+            });
+            return;
+        }
+
+        this.stateMachine.transition('JUMPING_TO_COMBINE');
+        this.jumpTarget = npc;
+
+        // Cancel any click-to-move target in input handler
+        this.inputHandler.cancelTarget();
+
+        const body = this.player.body as Phaser.Physics.Arcade.Body;
+
+        // Calculate horizontal distance and jump arc
+        const dx = npc.x - this.player.x;
+        const absDx = Math.abs(dx);
+
+        // Walk toward the NPC at increased speed
+        const jumpSpeed = 280;
+        body.setVelocityX(dx > 0 ? jumpSpeed : -jumpSpeed);
+        this.player.setFlipX(dx < 0);
+
+        // Jump upward -- higher arc for farther targets, minimum for close ones
+        const jumpVel = Math.min(550, Math.max(400, 400 + absDx * 0.15));
+        body.setVelocityY(-jumpVel);
+    }
+
+    /**
+     * Check if player is landing on top of any NPC (called every frame).
+     * Combine triggers when: player is falling, player bottom overlaps NPC top region.
+     */
+    private checkTopCollision(): void {
+        const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
+
+        // Only check when player is falling downward
+        if (playerBody.velocity.y <= 0) return;
+
+        const npcs = this.npcGroup.getChildren() as NPCBlock[];
+        for (const npc of npcs) {
+            if (!npc.active) continue;
+
+            const npcBody = npc.body as Phaser.Physics.Arcade.Body;
+
+            // Player bottom (feet)
+            const playerBottom = playerBody.y + playerBody.height;
+            // NPC top
+            const npcTop = npcBody.y;
+            // NPC bottom (for vertical range check)
+            const npcMidY = npcBody.y + npcBody.height * 0.5;
+
+            // Horizontal overlap: player center must be within NPC body width (with tolerance)
+            const playerCenterX = playerBody.x + playerBody.width / 2;
+            const npcLeft = npcBody.x - 10;  // 10px tolerance
+            const npcRight = npcBody.x + npcBody.width + 10;
+            const horizontalOverlap = playerCenterX >= npcLeft && playerCenterX <= npcRight;
+
+            // Vertical check: player bottom is within the top portion of the NPC
+            const verticalHit = playerBottom >= npcTop && playerBottom <= npcMidY;
+
+            if (horizontalOverlap && verticalHit) {
+                this.handleCombine(npc);
+                return; // Only combine with one NPC per frame
+            }
+        }
     }
 
     private handleSplitRequest(): void {
@@ -296,13 +394,6 @@ export class GameScene extends Phaser.Scene {
         this.npcGroup.add(npcBlock);
         this.physics.add.collider(npcBlock, this.platforms);
 
-        // Add overlap so newly spawned NPC can be combined with later
-        this.physics.add.overlap(
-            this.player,
-            npcBlock,
-            () => this.handleCombine(npcBlock)
-        );
-
         // Play split VFX and return to IDLE when done
         this.vfx.playSplitEffect(this.player.x, this.player.y, () => {
             this.stateMachine.transition('IDLE');
@@ -327,11 +418,6 @@ export class GameScene extends Phaser.Scene {
             npcBlock.setDepth(5);
             this.npcGroup.add(npcBlock);
             this.physics.add.collider(npcBlock, this.platforms);
-            this.physics.add.overlap(
-                this.player,
-                npcBlock,
-                () => this.handleCombine(npcBlock)
-            );
         } else if (action.type === 'split') {
             // Undo split: find and destroy the spawned NPC, restore player
             const children = this.npcGroup.getChildren() as NPCBlock[];
@@ -372,11 +458,6 @@ export class GameScene extends Phaser.Scene {
             npcBlock.setDepth(5);
             this.npcGroup.add(npcBlock);
             this.physics.add.collider(npcBlock, this.platforms);
-            this.physics.add.overlap(
-                this.player,
-                npcBlock,
-                () => this.handleCombine(npcBlock)
-            );
         }
 
         // Clear the action stack
@@ -396,6 +477,36 @@ export class GameScene extends Phaser.Scene {
         }
         if (this.respawnSystem) {
             this.respawnSystem.update();
+        }
+
+        // Check for jump-to-combine arc tracking
+        if (this.jumpTarget && this.jumpTarget.active) {
+            const body = this.player.body as Phaser.Physics.Arcade.Body;
+            // Steer horizontally toward the NPC during the jump arc
+            const dx = this.jumpTarget.x - this.player.x;
+            if (Math.abs(dx) > 5) {
+                body.setVelocityX(dx > 0 ? 280 : -280);
+                this.player.setFlipX(dx < 0);
+            } else {
+                body.setVelocityX(0);
+            }
+
+            // If player landed on the ground without hitting the NPC, cancel
+            if (body.onFloor() && body.velocity.y >= 0) {
+                this.jumpTarget = null;
+                this.stateMachine.transition('IDLE');
+            }
+        } else if (this.jumpTarget && !this.jumpTarget.active) {
+            // NPC was destroyed (e.g., by reset) during jump
+            this.jumpTarget = null;
+            if (this.stateMachine.current === 'JUMPING_TO_COMBINE') {
+                this.stateMachine.transition('IDLE');
+            }
+        }
+
+        // Check if player is landing on top of any NPC (combine trigger)
+        if (this.player && this.npcGroup) {
+            this.checkTopCollision();
         }
     }
 }

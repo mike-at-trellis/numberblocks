@@ -34,6 +34,9 @@ export class NPCBlock extends Phaser.Physics.Arcade.Sprite {
 
         // Floating numberling label
         this.numberling = createNumberling(scene, x, y, n, spriteDisplayH);
+
+        // Make NPC clickable for jump-to-combine mechanic
+        this.setInteractive({ useHandCursor: true });
     }
 
     getNumber(): number {
