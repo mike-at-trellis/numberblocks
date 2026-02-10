@@ -68,6 +68,11 @@ export class PuzzleManager {
 
         EventBus.on('gate-solved', this.onGateSolved);
         EventBus.on('gate-rejected', this.onGateRejected);
+
+        // Spawn bonus stars (always present, not gate-locked)
+        for (const bs of this.levelData.bonusStars ?? []) {
+            this.spawnStar(bs.x, bs.y);
+        }
     }
 
     private generateStarTexture(): void {
@@ -252,7 +257,7 @@ export class PuzzleManager {
             // Player standing on platform: player bottom near platform top
             if (
                 playerBody.onFloor() &&
-                Math.abs(playerBody.bottom - cpBody.y + cpBody.halfHeight) < 10 &&
+                Math.abs(playerBody.bottom - cpBody.y) < 15 &&
                 Math.abs(this.player.x - cp.x) < cp.width / 2
             ) {
                 cp.markSolved();

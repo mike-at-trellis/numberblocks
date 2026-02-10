@@ -15,6 +15,7 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
     public solved: boolean = false;
     private platformBody: Phaser.Physics.Arcade.StaticBody;
     private label: Phaser.GameObjects.Text;
+    private hintText: Phaser.GameObjects.Text;
     private onNumberChanged: (data: { number: number }) => void;
     private graceTimer: Phaser.Time.TimerEvent | null = null;
 
@@ -53,14 +54,39 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         // Number label on the platform -- always visible as a hint
         this.label = scene.add.text(x, y, String(requiredNumber), {
             fontFamily: 'Arial Black',
-            fontSize: '16px',
+            fontSize: '22px',
             color: '#ffffff',
             stroke: '#333333',
-            strokeThickness: 3,
+            strokeThickness: 4,
         });
         this.label.setOrigin(0.5);
         this.label.setAlpha(0.6);
         this.label.setDepth(4);
+
+        // Floating "Be a N!" hint above the platform
+        this.hintText = scene.add.text(x, y - 60, `Be a ${requiredNumber}!`, {
+            fontFamily: 'Arial Black',
+            fontSize: '20px',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 4,
+            backgroundColor: '#00000066',
+            padding: { x: 8, y: 4 },
+        });
+        this.hintText.setOrigin(0.5);
+        this.hintText.setAlpha(0.8);
+        this.hintText.setDepth(4);
+
+        // Gentle pulse on the hint
+        scene.tweens.add({
+            targets: this.hintText,
+            scaleX: 1.08,
+            scaleY: 1.08,
+            duration: 900,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+        });
 
         // Listen for player number changes
         this.onNumberChanged = (data: { number: number }) => {
@@ -80,7 +106,6 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
     private solidify(): void {
         if (!this.scene) return;
 
-
         this.scene.tweens.add({
             targets: this,
             alpha: 1,
@@ -90,6 +115,13 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         this.scene.tweens.add({
             targets: this.label,
             alpha: 1,
+            duration: 200,
+            ease: 'Quad.easeOut',
+        });
+        // Hide hint when platform is active
+        this.scene.tweens.add({
+            targets: this.hintText,
+            alpha: 0,
             duration: 200,
             ease: 'Quad.easeOut',
         });
@@ -107,7 +139,6 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
     private ghostify(): void {
         if (!this.scene) return;
 
-
         // Cancel grace timer if still pending
         if (this.graceTimer) {
             this.graceTimer.destroy();
@@ -123,6 +154,13 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         this.scene.tweens.add({
             targets: this.label,
             alpha: 0.6,
+            duration: 200,
+            ease: 'Quad.easeIn',
+        });
+        // Show hint when platform is ghostly
+        this.scene.tweens.add({
+            targets: this.hintText,
+            alpha: 0.8,
             duration: 200,
             ease: 'Quad.easeIn',
         });
@@ -146,6 +184,11 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         this.label.setAlpha(1);
         this.platformBody.enable = true;
 
+        // Hide hint permanently
+        if (this.hintText) {
+            this.scene.tweens.killTweensOf(this.hintText);
+            this.hintText.setAlpha(0);
+        }
 
         EventBus.emit('gate-solved', { gateIndex: this.gateIndex });
     }
@@ -158,6 +201,10 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         }
         if (this.label) {
             this.label.destroy();
+        }
+        if (this.hintText) {
+            this.scene?.tweens.killTweensOf(this.hintText);
+            this.hintText.destroy();
         }
         super.destroy(fromScene);
     }

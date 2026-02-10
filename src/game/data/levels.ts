@@ -37,6 +37,7 @@ export interface LevelData {
     npcs: NPCDef[];
     gates: GateDef[];
     stars: StarDef[];
+    bonusStars?: { x: number; y: number }[];
     goal: GoalDef;
     groundGaps?: { x: number; width: number }[];
 }
@@ -65,6 +66,10 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         stars: [
             { x: 1150, y: GROUND_Y - 40, gateIndex: 0 },
             { x: 2350, y: GROUND_Y - 40, gateIndex: 1 },
+        ],
+        bonusStars: [
+            { x: 400, y: GROUND_Y - 100 },
+            { x: 1400, y: GROUND_Y - 90 },
         ],
         goal: { x: 2900 },
     },
@@ -97,6 +102,10 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { x: 2250, y: GROUND_Y - 40, gateIndex: 1 },
             { x: 3250, y: GROUND_Y - 40, gateIndex: 2 },
         ],
+        bonusStars: [
+            { x: 800, y: GROUND_Y - 100 },
+            { x: 2800, y: GROUND_Y - 90 },
+        ],
         goal: { x: 3600 },
     },
 
@@ -118,13 +127,17 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         ],
         gates: [
             { type: 'doorway', x: 1000, requiredNumber: 6 },
-            { type: 'conditional-platform', x: 1500, requiredNumber: 3, platformY: GROUND_Y - 80 },
+            { type: 'conditional-platform', x: 1500, requiredNumber: 3, width: 250, platformY: GROUND_Y - 80 },
             { type: 'doorway', x: 2800, requiredNumber: 7 },
         ],
         stars: [
             { x: 1050, y: GROUND_Y - 40, gateIndex: 0 },
             { x: 1550, y: GROUND_Y - 120, gateIndex: 1 },
             { x: 2850, y: GROUND_Y - 40, gateIndex: 2 },
+        ],
+        bonusStars: [
+            { x: 700, y: GROUND_Y - 100 },
+            { x: 1800, y: GROUND_Y - 90 },
         ],
         goal: { x: 3300 },
         groundGaps: [
@@ -150,13 +163,17 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         gates: [
             { type: 'doorway', x: 1000, requiredNumber: 8 },
             { type: 'doorway', x: 1800, requiredNumber: 5 },
-            { type: 'conditional-platform', x: 2400, requiredNumber: 5, platformY: GROUND_Y - 80 },
+            { type: 'conditional-platform', x: 2400, requiredNumber: 5, width: 250, platformY: GROUND_Y - 80 },
             { type: 'doorway', x: 3400, requiredNumber: 8 },
         ],
         stars: [
             { x: 1050, y: GROUND_Y - 40, gateIndex: 0 },
             { x: 1850, y: GROUND_Y - 40, gateIndex: 1 },
             { x: 2450, y: GROUND_Y - 120, gateIndex: 2 },
+        ],
+        bonusStars: [
+            { x: 1400, y: GROUND_Y - 100 },
+            { x: 2000, y: GROUND_Y - 90 },
         ],
         goal: { x: 4000 },
         groundGaps: [
@@ -185,13 +202,17 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         gates: [
             { type: 'doorway', x: 1200, requiredNumber: 10 },
             { type: 'square', x: 2000, requiredNumber: 9 },
-            { type: 'conditional-platform', x: 3200, requiredNumber: 10, platformY: GROUND_Y - 80 },
+            { type: 'conditional-platform', x: 3200, requiredNumber: 10, width: 250, platformY: GROUND_Y - 80 },
             { type: 'doorway', x: 4200, requiredNumber: 10 },
         ],
         stars: [
             { x: 1250, y: GROUND_Y - 40, gateIndex: 0 },
             { x: 2050, y: GROUND_Y - 40, gateIndex: 1 },
             { x: 3250, y: GROUND_Y - 120, gateIndex: 2 },
+        ],
+        bonusStars: [
+            { x: 900, y: GROUND_Y - 100 },
+            { x: 3600, y: GROUND_Y - 90 },
         ],
         goal: { x: 4700 },
         groundGaps: [

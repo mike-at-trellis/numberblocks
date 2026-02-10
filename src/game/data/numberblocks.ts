@@ -8,7 +8,7 @@ const COLORS: Record<number, number> = {
     5:  0x00aaff, // light blue / cyan (show-accurate)
     6:  0x8800cc, // purple
     7:  0x00aa00, // rainbow (fallback color: green, used for arms)
-    8:  0x8b4513, // brown
+    8:  0x9944cc, // purple
     9:  0x000088, // dark blue
     10: 0xffffff, // white
     11: 0xff0000, // red (ones digit = 1)
@@ -18,7 +18,7 @@ const COLORS: Record<number, number> = {
     15: 0x00aaff, // light blue (ones digit = 5)
     16: 0x8800cc, // purple (ones digit = 6)
     17: 0x00aa00, // rainbow fallback (ones digit = 7)
-    18: 0x8b4513, // brown (ones digit = 8)
+    18: 0x9944cc, // purple (ones digit = 8)
     19: 0x000088, // dark blue (ones digit = 9)
     20: 0xffcc88, // apricot (special case)
 };
