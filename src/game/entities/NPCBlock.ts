@@ -46,7 +46,9 @@ export class NPCBlock extends Phaser.Physics.Arcade.Sprite {
 
     destroy(fromScene?: boolean): void {
         if (this.numberling) {
-            this.scene.tweens.killTweensOf(this.numberling);
+            if (this.scene?.tweens) {
+                this.scene.tweens.killTweensOf(this.numberling);
+            }
             this.numberling.destroy();
         }
         super.destroy(fromScene);
