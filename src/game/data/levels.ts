@@ -112,6 +112,7 @@ export const LEVEL_DATA: Record<number, LevelData> = {
     },
 
     // Level 4: "Super Blocks" (3 gates, ~3.5 min)
+    // Puzzle: combine 3+5=8, pass 8-gate, split 8->5+3 (keep 5), pass 5-gate, cross 5-platform
     4: {
         id: 4,
         worldWidth: 2200,
@@ -120,7 +121,6 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         platforms: [],
         npcs: [
             { n: 5, x: 350 },
-            { n: 2, x: 950 },
         ],
         gates: [
             { type: 'doorway', x: 700, requiredNumber: 8 },
@@ -138,6 +138,8 @@ export const LEVEL_DATA: Record<number, LevelData> = {
     },
 
     // Level 5: "Blast Off!" (3 gates, ~4 min)
+    // Puzzle: combine 4+6=10, pass 10-gate, split 10->9+1 (keep 9), pass 9-square-gate,
+    //         combine 9+NPC(1)=10, conditional platform appears, cross to goal
     5: {
         id: 5,
         worldWidth: 2500,
@@ -146,8 +148,7 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         platforms: [],
         npcs: [
             { n: 6, x: 400 },
-            { n: 1, x: 1050 },
-            { n: 1, x: 1900 },
+            { n: 1, x: 1500 },
         ],
         gates: [
             { type: 'doorway', x: 800, requiredNumber: 10 },

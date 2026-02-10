@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { EventBus } from '../EventBus';
 import { SplitChooser } from './SplitChooser';
+import { SaveManager } from '../managers/SaveManager';
 
 /**
  * Parallel overlay scene for HUD elements.
@@ -73,11 +74,14 @@ export class HUDScene extends Phaser.Scene {
             this.homeButton.setDisplaySize(60, 60);
         });
         this.homeButton.on('pointerdown', () => {
-            // Navigate back to HubScene with current progress
-            const gameScene = this.scene.get('GameScene') as any;
-            const completedLevels = gameScene?.completedLevels ?? [];
+            // Navigate back to HubScene with current save progress
+            const save = SaveManager.load();
             this.scene.stop('GameScene');
-            this.scene.start('HubScene', { completedLevels });
+            this.scene.start('HubScene', {
+                completedLevels: save.completedLevels,
+                starsByLevel: save.starsByLevel,
+                allComplete: save.allComplete,
+            });
         });
 
         // Split button -- next to home (leftmost)
