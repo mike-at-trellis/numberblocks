@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Solving math puzzles by physically transforming -- combining blocks to add, splitting to subtract -- so the player *does* math rather than answering questions about it.
-**Current focus:** Phase 2 complete -- core gameplay loop (combine/split/undo) working. Phase 3 next (characters + story).
+**Current focus:** Phase 3 complete -- NPC personalities, celebrations, story thread, CutsceneScene, HubScene. Phase 4 next (puzzles + progression).
 
 ## Current Position
 
-Phase: 3 of 4 (Characters + Story) -- not yet started
-Plan: 0 of 1 in current phase
-Status: Phase 2 complete, ready to plan Phase 3
-Last activity: 2026-02-10 -- Completed Phase 2 (core mechanics: combine, split, undo, HUD, smart click-to-move)
+Phase: 3 of 4 (Characters + Story) -- COMPLETE
+Plan: 1 of 1 in current phase
+Status: Phase 3 complete, ready for Phase 4
+Last activity: 2026-02-10 -- Completed Phase 3 (characters + story: NPC personalities, celebrations, story data, scene flow)
 
-Progress: [#####.....] 50%
+Progress: [########..] 75%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: ~15min
-- Total execution time: ~1 hour
+- Total plans completed: 5
+- Average duration: ~13min
+- Total execution time: ~1h 7min
 
 **By Phase:**
 
@@ -29,10 +29,11 @@ Progress: [#####.....] 50%
 |-------|-------|-------|----------|
 | 01-foundation-movement | 2/2 | 7min | 3.5min |
 | 02-core-mechanics | 2/2 | ~46min | ~23min |
+| 03-characters-story | 1/1 | 7min | 7min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (2min), 01-02 (5min), 02-01 (1min), 02-02 (~45min)
-- Phase 2 Plan 2 had extensive user playtesting and iterative design changes
+- Last 5 plans: 01-02 (5min), 02-01 (1min), 02-02 (~45min), 03-01 (7min)
+- Phase 3 Plan 1 executed cleanly with zero deviations
 
 *Updated after each plan completion*
 
@@ -67,6 +68,11 @@ Recent decisions affecting current work:
 - Rainbow 7 with per-block colors, color 5 adjusted to cyan (0x00aaff)
 - One-way raised platforms: jump through from below, collide only from top
 - Smart click-to-move: auto-jump only for clicks above raised platforms or when walking off gap edges
+- Data-driven NPCPersonality system rather than behavior in NPCBlock entity
+- SpeechBubble in game scene (world coords) rather than HUD scene
+- Safety timeout on celebrations prevents permanent input lock
+- StartScene routes through HubScene as central navigation point
+- levelId stored in GameScene for Phase 4 level-specific NPC layouts
 
 ### Pending Todos
 
@@ -79,5 +85,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Phase 2 complete, Phase 3 ready to plan
-Resume file: .planning/phases/02-core-mechanics/02-02-SUMMARY.md
+Stopped at: Phase 3 complete, Phase 4 ready to plan
+Resume file: .planning/phases/03-characters-story/03-01-SUMMARY.md
