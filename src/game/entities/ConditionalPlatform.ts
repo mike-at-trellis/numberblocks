@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { EventBus } from '../EventBus';
+import { getColor } from '../data/numberblocks';
 
 /**
- * Platform that appears/disappears based on the player's current number.
- * When the player matches the required number, the platform fades in and becomes solid.
- * Once "solved" (player steps on it while active), it stays visible permanently.
+ * Platform that changes state based on the player's current number.
+ * ALWAYS visible:
+ *   - Wrong number: semi-transparent (alpha 0.35) with number displayed as hint
+ *   - Correct number: fully opaque (alpha 1.0) with physics enabled
+ * Once "solved" (player steps on it while active), it stays solid permanently.
  */
 export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
     private requiredNumber: number;
@@ -23,7 +26,9 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         requiredNumber: number,
         gateIndex: number
     ) {
-        super(scene, x, y, width, 20, 0x44aaff);
+        // Use the Numberblock color for this required number
+        const platColor = getColor(requiredNumber);
+        super(scene, x, y, width, 20, platColor);
 
         this.requiredNumber = requiredNumber;
         this.gateIndex = gateIndex;
@@ -38,22 +43,23 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         this.platformBody.checkCollision.left = false;
         this.platformBody.checkCollision.right = false;
 
-        // Start hidden
-        this.setAlpha(0);
+        // Start visible but ghostly (semi-transparent) with physics disabled
+        this.setAlpha(0.35);
         this.platformBody.enable = false;
+
 
         this.setDepth(3);
 
-        // Number label on the platform
+        // Number label on the platform -- always visible as a hint
         this.label = scene.add.text(x, y, String(requiredNumber), {
             fontFamily: 'Arial Black',
-            fontSize: '14px',
+            fontSize: '16px',
             color: '#ffffff',
-            stroke: '#2266aa',
-            strokeThickness: 2,
+            stroke: '#333333',
+            strokeThickness: 3,
         });
         this.label.setOrigin(0.5);
-        this.label.setAlpha(0);
+        this.label.setAlpha(0.6);
         this.label.setDepth(4);
 
         // Listen for player number changes
@@ -61,20 +67,28 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
             if (this.solved) return;
 
             if (data.number === this.requiredNumber) {
-                this.fadeIn();
+                this.solidify();
             } else {
-                this.fadeOut();
+                this.ghostify();
             }
         };
 
         EventBus.on('player-number-changed', this.onNumberChanged);
     }
 
-    private fadeIn(): void {
+    /** Make the platform solid and walkable */
+    private solidify(): void {
         if (!this.scene) return;
 
+
         this.scene.tweens.add({
-            targets: [this, this.label],
+            targets: this,
+            alpha: 1,
+            duration: 200,
+            ease: 'Quad.easeOut',
+        });
+        this.scene.tweens.add({
+            targets: this.label,
             alpha: 1,
             duration: 200,
             ease: 'Quad.easeOut',
@@ -89,8 +103,10 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         });
     }
 
-    private fadeOut(): void {
+    /** Make the platform ghostly -- visible but not walkable */
+    private ghostify(): void {
         if (!this.scene) return;
+
 
         // Cancel grace timer if still pending
         if (this.graceTimer) {
@@ -99,8 +115,14 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         }
 
         this.scene.tweens.add({
-            targets: [this, this.label],
-            alpha: 0,
+            targets: this,
+            alpha: 0.35,
+            duration: 200,
+            ease: 'Quad.easeIn',
+        });
+        this.scene.tweens.add({
+            targets: this.label,
+            alpha: 0.6,
             duration: 200,
             ease: 'Quad.easeIn',
         });
@@ -119,10 +141,11 @@ export class ConditionalPlatform extends Phaser.GameObjects.Rectangle {
         // Stop listening to number changes
         EventBus.off('player-number-changed', this.onNumberChanged);
 
-        // Ensure fully visible
+        // Ensure fully visible and active
         this.setAlpha(1);
         this.label.setAlpha(1);
         this.platformBody.enable = true;
+
 
         EventBus.emit('gate-solved', { gateIndex: this.gateIndex });
     }

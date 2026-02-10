@@ -81,6 +81,23 @@ export class CutsceneScene extends Phaser.Scene {
                     const ratio = maxSpriteH / sprite.displayHeight;
                     sprite.setScale(sprite.scaleX * ratio, sprite.scaleY * ratio);
                 }
+                // Reposition numberling to match scaled-down sprite
+                const numLabel = (sprite as any).numberling as Phaser.GameObjects.Text | undefined;
+                if (numLabel) {
+                    const actualHeight = sprite.displayHeight;
+                    this.tweens.killTweensOf(numLabel);
+                    numLabel.setPosition(nx, illustrationY - actualHeight - 6);
+                    numLabel.setFontSize('16px');
+                    numLabel.setDepth(3);
+                    this.tweens.add({
+                        targets: numLabel,
+                        y: illustrationY - actualHeight - 10,
+                        duration: 1200,
+                        yoyo: true,
+                        repeat: -1,
+                        ease: 'Sine.easeInOut',
+                    });
+                }
             }
 
             // Narration text below the panel frame

@@ -148,16 +148,32 @@ export class HubScene extends Phaser.Scene {
                 check.lineBetween(nodeX - 2, nodeY + 10, nodeX + 12, nodeY - 8);
                 check.setDepth(5);
 
-                // Star count display next to completed level
+                // Star count display below the node circle (not overlapping the checkmark)
                 const levelStars = starsByLevel[level.id] ?? 0;
                 if (levelStars > 0) {
-                    this.add.text(nodeX + 36, nodeY - 6, `${'*'.repeat(levelStars)}`, {
-                        fontFamily: 'Arial Black',
-                        fontSize: '16px',
-                        color: '#ffdd44',
-                        stroke: '#886622',
-                        strokeThickness: 2,
-                    }).setOrigin(0, 0.5).setDepth(5);
+                    // Draw small star icons below the circle
+                    const starStartX = nodeX - (levelStars * 12) / 2;
+                    for (let s = 0; s < levelStars; s++) {
+                        const sx = starStartX + s * 14 + 7;
+                        const sy = nodeY + 28;
+                        const starGfx = this.add.graphics();
+                        starGfx.fillStyle(0xffdd44, 1);
+                        // Mini 5-point star
+                        const pts: { x: number; y: number }[] = [];
+                        for (let p = 0; p < 10; p++) {
+                            const angle = (p * Math.PI) / 5 - Math.PI / 2;
+                            const r = p % 2 === 0 ? 6 : 3;
+                            pts.push({ x: sx + r * Math.cos(angle), y: sy + r * Math.sin(angle) });
+                        }
+                        starGfx.beginPath();
+                        starGfx.moveTo(pts[0].x, pts[0].y);
+                        for (let p = 1; p < pts.length; p++) {
+                            starGfx.lineTo(pts[p].x, pts[p].y);
+                        }
+                        starGfx.closePath();
+                        starGfx.fillPath();
+                        starGfx.setDepth(5);
+                    }
                 }
 
                 circle.on('pointerdown', () => {
@@ -228,10 +244,10 @@ export class HubScene extends Phaser.Scene {
                 lock.setDepth(5);
             }
 
-            // Level title text below node
-            this.add.text(nodeX, nodeY + 38, level.title, {
+            // Level title text below node (offset further to avoid star overlap)
+            this.add.text(nodeX, nodeY + 42, level.title, {
                 fontFamily: 'Arial',
-                fontSize: '14px',
+                fontSize: '13px',
                 color: '#333333',
                 align: 'center',
             }).setOrigin(0.5, 0).setDepth(3);
@@ -258,6 +274,25 @@ export class HubScene extends Phaser.Scene {
             if (sprite.displayHeight > maxH) {
                 const ratio = maxH / sprite.displayHeight;
                 sprite.setScale(sprite.scaleX * ratio, sprite.scaleY * ratio);
+            }
+            // Reposition numberling to match scaled-down sprite height
+            const numLabel = (sprite as any).numberling as Phaser.GameObjects.Text | undefined;
+            if (numLabel) {
+                const actualHeight = sprite.displayHeight;
+                // Kill existing tween and set correct position
+                this.tweens.killTweensOf(numLabel);
+                numLabel.setPosition(decorX, decorY - actualHeight - 6);
+                numLabel.setFontSize('14px');
+                numLabel.setDepth(3);
+                // Restart gentle bob at corrected position
+                this.tweens.add({
+                    targets: numLabel,
+                    y: decorY - actualHeight - 10,
+                    duration: 1200,
+                    yoyo: true,
+                    repeat: -1,
+                    ease: 'Sine.easeInOut',
+                });
             }
             revealedSprites.push(sprite);
         }

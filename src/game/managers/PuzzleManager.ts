@@ -240,7 +240,7 @@ export class PuzzleManager {
         // Check if player is standing on any active conditional platform
         for (const cp of this.conditionalPlatforms) {
             if (cp.solved || !cp.active) continue;
-            if (cp.alpha < 0.5) continue; // not visible
+            if (cp.alpha < 0.9) continue; // not solidified (ghostly = 0.35, solid = 1.0)
 
             const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
             const cpBody = cp.body as Phaser.Physics.Arcade.StaticBody;

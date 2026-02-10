@@ -180,15 +180,16 @@ export function createNumberling(
  * Origin is set to (0.5, 1) (bottom-center) for ground alignment.
  * If the texture's natural height exceeds MAX_DISPLAY_HEIGHT, scales the sprite down.
  * Adds a floating numberling above the sprite's head.
+ * Returns both the sprite and the numberling for caller control.
  */
 export function createNumberBlockSprite(
     scene: Phaser.Scene,
     x: number,
     y: number,
     n: number
-): Phaser.GameObjects.Sprite {
+): Phaser.GameObjects.Sprite & { numberling?: Phaser.GameObjects.Text } {
     const key = generateNumberBlockTexture(scene, n);
-    const sprite = scene.add.sprite(x, y, key);
+    const sprite = scene.add.sprite(x, y, key) as Phaser.GameObjects.Sprite & { numberling?: Phaser.GameObjects.Text };
     sprite.setOrigin(0.5, 1);
 
     const texture = scene.textures.get(key);
@@ -200,7 +201,8 @@ export function createNumberBlockSprite(
         displayHeight = MAX_DISPLAY_HEIGHT;
     }
 
-    createNumberling(scene, x, y, n, displayHeight);
+    const numLabel = createNumberling(scene, x, y, n, displayHeight);
+    sprite.numberling = numLabel;
 
     return sprite;
 }
