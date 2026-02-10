@@ -73,7 +73,11 @@ export class HUDScene extends Phaser.Scene {
             this.homeButton.setDisplaySize(60, 60);
         });
         this.homeButton.on('pointerdown', () => {
-            EventBus.emit('home-requested');
+            // HUDScene owns this transition:
+            // 1. Stop GameScene (queued — its shutdown cleans up EventBus + input)
+            // 2. scene.start stops HUDScene (self) and starts StartScene
+            this.scene.stop('GameScene');
+            this.scene.start('StartScene');
         });
 
         // Split button -- next to home (leftmost)
