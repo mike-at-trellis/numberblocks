@@ -21,8 +21,13 @@ export function generateNumberBlockTexture(scene: Phaser.Scene, n: number): stri
 
     const totalW = layout.cols * cell - gap;
     const totalH = layout.rows * cell - gap;
+    const armW = size * 0.15;
+    const armH = size * 0.35;
+    const armPad = armW + 2; // extra width on each side for arms
     const feetH = size * 0.2;
+    const textureW = totalW + armPad * 2;
     const textureH = totalH + feetH;
+    const xOff = armPad; // offset all block drawing to leave room for left arm
 
     const gfx = scene.add.graphics();
 
@@ -35,8 +40,7 @@ export function generateNumberBlockTexture(scene: Phaser.Scene, n: number): stri
         for (let col = 0; col < layout.cols; col++) {
             if (blocksDrawn >= n) break;
 
-            const bx = col * cell;
-            // row 0 = bottom of character = bottom of texture's block area
+            const bx = xOff + col * cell;
             const by = (layout.rows - 1 - row) * cell;
 
             gfx.fillStyle(color, 1);
@@ -49,11 +53,9 @@ export function generateNumberBlockTexture(scene: Phaser.Scene, n: number): stri
     }
 
     // Face on the top block.
-    // The top row is the highest row that has at least one block.
     const topRow = layout.rows - 1;
     const blocksInTopRow = n - (topRow * layout.cols);
 
-    // Face goes on the center of the top row's blocks
     let topCol: number;
     if (layout.cols === 1) {
         topCol = 0;
@@ -61,24 +63,38 @@ export function generateNumberBlockTexture(scene: Phaser.Scene, n: number): stri
         topCol = (blocksInTopRow - 1) / 2;
     }
 
-    // In texture coordinates, the top row is at y=0
-    const faceCx = topCol * cell + size / 2;
-    const faceCy = size / 2; // center of the topmost row in texture
+    const faceCx = xOff + topCol * cell + size / 2;
+    const faceCy = size / 2;
 
     drawFace(gfx, faceCx, faceCy, size);
 
-    // Feet at the bottom of the texture (below the block area)
+    // Arms — small rounded rectangles on the sides of the body
+    // Position at the vertical middle of the block area, angled slightly down
+    const armY = totalH * 0.4; // upper-mid body
+    gfx.fillStyle(color, 1);
+    // Left arm
+    gfx.fillRoundedRect(xOff - armW - 1, armY, armW, armH, 3);
+    gfx.lineStyle(2, 0x000000, 0.3);
+    gfx.strokeRoundedRect(xOff - armW - 1, armY, armW, armH, 3);
+    // Right arm
+    gfx.fillStyle(color, 1);
+    gfx.fillRoundedRect(xOff + totalW + 1, armY, armW, armH, 3);
+    gfx.lineStyle(2, 0x000000, 0.3);
+    gfx.strokeRoundedRect(xOff + totalW + 1, armY, armW, armH, 3);
+
+    // Feet — centered on the full block width
     const footW = size * 0.3;
     const footH = size * 0.15;
-    const feetY = totalH + 2; // small gap below blocks
+    const feetY = totalH + 2;
+    const blocksCenterX = xOff + totalW / 2;
 
     gfx.fillStyle(0x000000, 0.5);
-    // Left foot -- positioned relative to bottom-left of the block grid
-    gfx.fillRoundedRect(size * 0.1, feetY, footW, footH, 2);
+    // Left foot
+    gfx.fillRoundedRect(blocksCenterX - footW - size * 0.08, feetY, footW, footH, 2);
     // Right foot
-    gfx.fillRoundedRect(size * 0.6, feetY, footW, footH, 2);
+    gfx.fillRoundedRect(blocksCenterX + size * 0.08, feetY, footW, footH, 2);
 
-    gfx.generateTexture(key, totalW, textureH);
+    gfx.generateTexture(key, textureW, textureH);
     gfx.destroy();
 
     return key;
@@ -123,9 +139,44 @@ export function generateAllTextures(scene: Phaser.Scene): void {
 }
 
 /**
+ * Creates a floating number label ("numberling") above a Numberblock sprite.
+ * Returns the text object so callers can manage its position for moving sprites.
+ */
+export function createNumberling(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    n: number,
+    spriteHeight: number
+): Phaser.GameObjects.Text {
+    const label = scene.add.text(x, y - spriteHeight - 12, String(n), {
+        fontFamily: 'Arial Black, Arial, sans-serif',
+        fontSize: '22px',
+        color: '#ffffff',
+        stroke: '#333333',
+        strokeThickness: 4,
+        align: 'center'
+    });
+    label.setOrigin(0.5, 1);
+
+    // Gentle float animation
+    scene.tweens.add({
+        targets: label,
+        y: label.y - 4,
+        duration: 1200,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+    });
+
+    return label;
+}
+
+/**
  * Creates a sprite at (x, y) using the cached texture for number `n`.
  * Origin is set to (0.5, 1) (bottom-center) for ground alignment.
  * If the texture's natural height exceeds MAX_DISPLAY_HEIGHT, scales the sprite down.
+ * Adds a floating numberling above the sprite's head.
  */
 export function createNumberBlockSprite(
     scene: Phaser.Scene,
@@ -137,13 +188,16 @@ export function createNumberBlockSprite(
     const sprite = scene.add.sprite(x, y, key);
     sprite.setOrigin(0.5, 1);
 
-    // Scale down tall Numberblocks to fit within MAX_DISPLAY_HEIGHT
     const texture = scene.textures.get(key);
     const frame = texture.get();
+    let displayHeight = frame.height;
     if (frame.height > MAX_DISPLAY_HEIGHT) {
         const scale = MAX_DISPLAY_HEIGHT / frame.height;
         sprite.setScale(scale);
+        displayHeight = MAX_DISPLAY_HEIGHT;
     }
+
+    createNumberling(scene, x, y, n, displayHeight);
 
     return sprite;
 }

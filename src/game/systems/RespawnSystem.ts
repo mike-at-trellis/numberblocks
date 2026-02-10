@@ -1,17 +1,20 @@
 import { PlayerBlock } from '../entities/PlayerBlock';
+import { InputHandler } from './InputHandler';
 
 const SAFE_CHECK_INTERVAL = 30;
 const FALL_BUFFER = 100;
 
 export class RespawnSystem {
     private player: PlayerBlock;
+    private inputHandler: InputHandler;
     private worldHeight: number;
     private lastSafeX: number;
     private lastSafeY: number;
     private safeCheckTimer: number = 0;
 
-    constructor(player: PlayerBlock, worldHeight: number) {
+    constructor(player: PlayerBlock, worldHeight: number, inputHandler: InputHandler) {
         this.player = player;
+        this.inputHandler = inputHandler;
         this.worldHeight = worldHeight;
         this.lastSafeX = player.x;
         this.lastSafeY = player.y;
@@ -39,5 +42,6 @@ export class RespawnSystem {
         // Instant teleport -- no animation, no delay (locked decision)
         this.player.setPosition(this.lastSafeX, this.lastSafeY);
         this.player.setVelocity(0, 0);
+        this.inputHandler.cancelTarget();
     }
 }

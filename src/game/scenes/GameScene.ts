@@ -34,8 +34,9 @@ export class GameScene extends Phaser.Scene {
         // Generate/cache all Numberblock textures (idempotent)
         generateAllTextures(this);
 
-        // Physics world bounds
+        // Physics world bounds — disable bottom so player can fall and respawn
         this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+        this.physics.world.setBoundsCollision(true, true, true, false);
 
         // --- Background decorations (behind everything) ---
         createBackground(this, WORLD_WIDTH, WORLD_HEIGHT);
@@ -43,22 +44,31 @@ export class GameScene extends Phaser.Scene {
         // --- Platforms ---
         this.platforms = this.physics.add.staticGroup();
 
-        // Ground: full-width green rectangle
+        // Ground: two sections with a gap for the player to fall through
         const groundHeight = WORLD_HEIGHT - GROUND_Y;
-        const ground = this.add.rectangle(
-            WORLD_WIDTH / 2, GROUND_Y + groundHeight / 2,
-            WORLD_WIDTH, groundHeight,
-            0x55aa55
-        );
-        this.physics.add.existing(ground, true); // true = static
-        this.platforms.add(ground);
+        const GAP_X = 2100;
+        const GAP_W = 120;
 
-        // Ground top edge for definition
-        this.add.rectangle(
-            WORLD_WIDTH / 2, GROUND_Y,
-            WORLD_WIDTH, 3,
-            0x449944
-        ).setDepth(0);
+        // Left ground section
+        const leftW = GAP_X - GAP_W / 2;
+        const leftGround = this.add.rectangle(
+            leftW / 2, GROUND_Y + groundHeight / 2,
+            leftW, groundHeight, 0x55aa55
+        );
+        this.physics.add.existing(leftGround, true);
+        this.platforms.add(leftGround);
+        this.add.rectangle(leftW / 2, GROUND_Y, leftW, 3, 0x449944).setDepth(0);
+
+        // Right ground section
+        const rightStart = GAP_X + GAP_W / 2;
+        const rightW = WORLD_WIDTH - rightStart;
+        const rightGround = this.add.rectangle(
+            rightStart + rightW / 2, GROUND_Y + groundHeight / 2,
+            rightW, groundHeight, 0x55aa55
+        );
+        this.physics.add.existing(rightGround, true);
+        this.platforms.add(rightGround);
+        this.add.rectangle(rightStart + rightW / 2, GROUND_Y, rightW, 3, 0x449944).setDepth(0);
 
         // Raised platforms -- easily jumpable heights (48-64px above ground)
         const platformConfigs = [
@@ -87,7 +97,7 @@ export class GameScene extends Phaser.Scene {
         this.inputHandler = new InputHandler(this, this.player);
 
         // --- Respawn system ---
-        this.respawnSystem = new RespawnSystem(this.player, WORLD_HEIGHT);
+        this.respawnSystem = new RespawnSystem(this.player, WORLD_HEIGHT, this.inputHandler);
 
         // --- Camera ---
         this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);

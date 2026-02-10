@@ -49,13 +49,21 @@ export class StartScene extends Phaser.Scene {
         playCircle.setDepth(5);
         playCircle.setInteractive({ useHandCursor: true });
 
-        // White triangle (play icon) inside the circle, pointing right
-        const tri = this.add.triangle(cx + 8, cy - 40, 0, -20, 0, 20, 30, 0, 0xffffff);
+        // White triangle (play icon) drawn at circle center
+        const btnCx = cx;
+        const btnCy = cy - 40;
+        const tri = this.add.graphics();
+        tri.fillStyle(0xffffff, 1);
+        tri.fillTriangle(
+            btnCx - 10, btnCy - 20,
+            btnCx - 10, btnCy + 20,
+            btnCx + 20, btnCy
+        );
         tri.setDepth(6);
 
         // Subtle idle pulse animation on the play button
         this.tweens.add({
-            targets: [playCircle, tri],
+            targets: playCircle,
             scaleX: 1.05,
             scaleY: 1.05,
             duration: 800,
