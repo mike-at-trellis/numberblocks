@@ -65,7 +65,7 @@ Plans:
 - [x] 03-01-PLAN.md -- NPC personality system with idle animations and speech bubbles, celebration system with confetti/dance/character reveal, story data for 5 levels, CutsceneScene and HubScene
 
 ### Phase 4: Puzzles + Progression
-**Goal**: 3-5 complete levels designed around the story thread, with number-gated puzzles, collectibles, audio, save system, and level select -- a playable game from start to finish
+**Goal**: 5 complete levels designed around the story thread, with number-gated puzzles, collectibles, audio, save system, and level select -- a playable game from start to finish
 **Depends on**: Phase 3
 **Requirements**: PUZZ-01, PUZZ-02, PUZZ-03, PUZZ-04, PUZZ-05, PROG-01, PROG-02, PROG-03, AUDIO-01, AUDIO-02, UI-02
 **Success Criteria** (what must be TRUE):
@@ -74,12 +74,11 @@ Plans:
   3. Completing a level triggers the celebration sequence from Phase 3, then unlocks the next level -- progress persists across browser sessions in a hand-editable JSON file
   4. Sound effects play for core actions (jump, combine, split, collect, solve) and each level has background music
   5. A level select screen shows locked/unlocked levels, and collectibles (stars) are scattered through levels with counts persisted in save
-
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 04-01: Puzzle gates, collectibles, PuzzleManager, and first 2 levels designed around story thread
-- [ ] 04-02: Save system, level select, audio, and remaining levels (3-5 total)
+- [ ] 04-01-PLAN.md -- Gate entities (NumberGate, ConditionalPlatform), PuzzleManager, LevelData definitions, data-driven GameScene, levels 1-2 playable
+- [ ] 04-02-PLAN.md -- SaveManager, AudioManager, levels 3-5, tower-complete celebration, free play mode, full game integration
 
 ## Progress
 
