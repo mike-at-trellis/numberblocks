@@ -50,6 +50,7 @@ export class GameScene extends Phaser.Scene {
         this.vfx = undefined!;
         this.npcGroup = undefined!;
         this.jumpTarget = null;
+        this.wasPlayerAirborne = false;
     }
 
     create(): void {
@@ -108,6 +109,12 @@ export class GameScene extends Phaser.Scene {
             const plat = this.add.rectangle(cfg.x, platY + 10, cfg.w, 20, 0x66bb66);
             this.physics.add.existing(plat, true);
             this.platforms.add(plat);
+
+            // One-way platform: only collide from the top (player can jump through from below)
+            const platBody = plat.body as Phaser.Physics.Arcade.StaticBody;
+            platBody.checkCollision.down = false;
+            platBody.checkCollision.left = false;
+            platBody.checkCollision.right = false;
 
             // Dark top edge on each platform
             this.add.rectangle(cfg.x, platY, cfg.w, 3, 0x449944).setDepth(0);
@@ -314,41 +321,42 @@ export class GameScene extends Phaser.Scene {
     }
 
     /**
-     * Check if player is landing on top of any NPC (called every frame).
-     * Combine triggers when: player is falling, player bottom overlaps NPC top region.
+     * Check if the player just landed from a jump near any NPC.
+     * Combine triggers when: player was airborne, just landed, and is within proximity of an NPC.
+     * This means any jump that lands near an NPC triggers combine — no need to land ON TOP.
      */
-    private checkTopCollision(): void {
+    private wasPlayerAirborne: boolean = false;
+
+    private checkLandingCombine(): void {
         const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
 
-        // Only check when player is falling downward
-        if (playerBody.velocity.y <= 0) return;
+        // Track airborne state
+        if (!playerBody.onFloor()) {
+            this.wasPlayerAirborne = true;
+            return;
+        }
 
+        // Player just landed
+        if (!this.wasPlayerAirborne) return;
+        this.wasPlayerAirborne = false;
+
+        // Check proximity to any NPC
+        const COMBINE_RANGE = 70; // pixels — generous range for a child
         const npcs = this.npcGroup.getChildren() as NPCBlock[];
+        let closest: NPCBlock | null = null;
+        let closestDist = Infinity;
+
         for (const npc of npcs) {
             if (!npc.active) continue;
-
-            const npcBody = npc.body as Phaser.Physics.Arcade.Body;
-
-            // Player bottom (feet)
-            const playerBottom = playerBody.y + playerBody.height;
-            // NPC top
-            const npcTop = npcBody.y;
-            // NPC bottom (for vertical range check)
-            const npcMidY = npcBody.y + npcBody.height * 0.5;
-
-            // Horizontal overlap: player center must be within NPC body width (with tolerance)
-            const playerCenterX = playerBody.x + playerBody.width / 2;
-            const npcLeft = npcBody.x - 10;  // 10px tolerance
-            const npcRight = npcBody.x + npcBody.width + 10;
-            const horizontalOverlap = playerCenterX >= npcLeft && playerCenterX <= npcRight;
-
-            // Vertical check: player bottom is within the top portion of the NPC
-            const verticalHit = playerBottom >= npcTop && playerBottom <= npcMidY;
-
-            if (horizontalOverlap && verticalHit) {
-                this.handleCombine(npc);
-                return; // Only combine with one NPC per frame
+            const dist = Math.abs(this.player.x - npc.x);
+            if (dist < COMBINE_RANGE && dist < closestDist) {
+                closest = npc;
+                closestDist = dist;
             }
+        }
+
+        if (closest) {
+            this.handleCombine(closest);
         }
     }
 
@@ -476,10 +484,14 @@ export class GameScene extends Phaser.Scene {
                 body.setVelocityX(0);
             }
 
-            // If player landed on the ground without hitting the NPC, cancel
+            // If player landed — checkLandingCombine will handle combining if in range
             if (body.onFloor() && body.velocity.y >= 0) {
                 this.jumpTarget = null;
-                this.stateMachine.transition('IDLE');
+                // Don't transition to IDLE here — checkLandingCombine will handle it
+                // If not in combine range, it won't trigger and we fall through to IDLE below
+                if (this.stateMachine.current === 'JUMPING_TO_COMBINE') {
+                    this.stateMachine.transition('IDLE');
+                }
             }
         } else if (this.jumpTarget && !this.jumpTarget.active) {
             // NPC was destroyed (e.g., by reset) during jump
@@ -489,9 +501,9 @@ export class GameScene extends Phaser.Scene {
             }
         }
 
-        // Check if player is landing on top of any NPC (combine trigger)
+        // Check if player just landed from a jump near any NPC (combine trigger)
         if (this.player && this.npcGroup) {
-            this.checkTopCollision();
+            this.checkLandingCombine();
         }
     }
 }

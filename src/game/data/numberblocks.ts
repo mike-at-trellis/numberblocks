@@ -91,6 +91,12 @@ export function getLayout(n: number): { cols: number; rows: number } {
     return LAYOUTS[n] ?? { cols: 1, rows: n };
 }
 
+/** Returns the block-area width in texture pixels for number n */
+export function getBlockAreaWidth(n: number): number {
+    const layout = getLayout(n);
+    return layout.cols * (BLOCK_SIZE + BLOCK_GAP) - BLOCK_GAP;
+}
+
 /** Returns text color -- dark for light-colored numbers, white for dark */
 export function getTextColor(n: number): string {
     const lightNumbers = [3, 10, 20]; // yellow, white, apricot

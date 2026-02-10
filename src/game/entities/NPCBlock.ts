@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MAX_DISPLAY_HEIGHT } from '../data/numberblocks';
+import { MAX_DISPLAY_HEIGHT, getBlockAreaWidth } from '../data/numberblocks';
 import { generateNumberBlockTexture, createNumberling } from '../rendering/NumberBlockRenderer';
 
 export class NPCBlock extends Phaser.Physics.Arcade.Sprite {
@@ -20,8 +20,9 @@ export class NPCBlock extends Phaser.Physics.Arcade.Sprite {
         const body = this.body as Phaser.Physics.Arcade.Body;
         body.setImmovable(true);
         body.setAllowGravity(false);
-        body.setSize(48, 60);
-        body.setOffset((this.width - 48) / 2, this.height - 60);
+        const bodyW = getBlockAreaWidth(n);
+        body.setSize(bodyW, 60);
+        body.setOffset((this.width - bodyW) / 2, this.height - 60);
 
         // Scale down if texture height exceeds MAX_DISPLAY_HEIGHT
         const frame = scene.textures.get(key).get();

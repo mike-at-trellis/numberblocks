@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
-import { MAX_DISPLAY_HEIGHT } from '../data/numberblocks';
+import { MAX_DISPLAY_HEIGHT, getBlockAreaWidth } from '../data/numberblocks';
 import { createNumberling } from '../rendering/NumberBlockRenderer';
 
-const BODY_W = 48;
 const BODY_H = 60;
 
 export class PlayerBlock extends Phaser.Physics.Arcade.Sprite {
@@ -23,8 +22,9 @@ export class PlayerBlock extends Phaser.Physics.Arcade.Sprite {
         this.setOrigin(0.5, 1);
 
         const body = this.body as Phaser.Physics.Arcade.Body;
-        body.setSize(BODY_W, BODY_H);
-        body.setOffset((this.width - BODY_W) / 2, this.height - BODY_H);
+        const bodyW = getBlockAreaWidth(3);
+        body.setSize(bodyW, BODY_H);
+        body.setOffset((this.width - bodyW) / 2, this.height - BODY_H);
         body.setBounceY(0.1);
         body.setCollideWorldBounds(true);
 
@@ -46,7 +46,9 @@ export class PlayerBlock extends Phaser.Physics.Arcade.Sprite {
         this.setTexture('numberblock-' + n);
 
         const body = this.body as Phaser.Physics.Arcade.Body;
-        body.setOffset((this.width - BODY_W) / 2, this.height - BODY_H);
+        const bodyW = getBlockAreaWidth(n);
+        body.setSize(bodyW, BODY_H);
+        body.setOffset((this.width - bodyW) / 2, this.height - BODY_H);
 
         const frame = this.scene.textures.get('numberblock-' + n).get();
         if (frame.height > MAX_DISPLAY_HEIGHT) {
