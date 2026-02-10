@@ -30,7 +30,7 @@ const RAINBOW_COLORS: number[] = [
     0xff8800, // orange (block 2)
     0xffdd00, // yellow (block 3)
     0x00aa00, // green (block 4)
-    0x00aaff, // blue (block 5)
+    0x0055ff, // blue (block 5)
     0x4400aa, // indigo (block 6)
     0x8800cc, // violet (block 7, top)
 ];
@@ -79,7 +79,7 @@ export const BLOCK_SIZE = 40;
 export const BLOCK_GAP = 2;
 
 /** Maximum pixel height a Numberblock sprite should occupy (for scaling tall numbers) */
-export const MAX_DISPLAY_HEIGHT = 120;
+export const MAX_DISPLAY_HEIGHT = 240;
 
 /** Returns the hex color for number n */
 export function getColor(n: number): number {
