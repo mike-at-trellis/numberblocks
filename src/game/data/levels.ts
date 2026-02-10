@@ -113,6 +113,7 @@ export const LEVEL_DATA: Record<number, LevelData> = {
     // REDESIGNED (Issue 12): gate requires 6, then conditional platform requires 3 (not 6!)
     // Puzzle: combine 2+4=6, pass doorway(6), then must split 6->3+3 to cross conditional platform(3),
     //         then find NPC(4) on other side, combine 3+4=7, pass doorway(7)
+    // DECOY: NPC(3) early -- combining 2+3=5 is wrong for gate(6)
     3: {
         id: 3,
         worldWidth: 3600,
@@ -122,7 +123,8 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { x: 1800, y: GROUND_Y - 52, width: 180, oneWay: true },
         ],
         npcs: [
-            { n: 4, x: 500 },
+            { n: 3, x: 350 },
+            { n: 4, x: 550 },
             { n: 4, x: 2200 },
         ],
         gates: [
@@ -163,9 +165,12 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { x: 7600, y: GROUND_Y - 52, width: 150, oneWay: true },
         ],
         npcs: [
+            { n: 2, x: 600 },
             { n: 5, x: 900 },
             { n: 1, x: 3200 },
+            { n: 4, x: 3400 },
             { n: 3, x: 5600 },
+            { n: 2, x: 5900 },
         ],
         gates: [
             { type: 'doorway', x: 2000, requiredNumber: 8 },
@@ -210,8 +215,11 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { x: 8800, y: GROUND_Y - 52, width: 150, oneWay: true },
         ],
         npcs: [
+            { n: 5, x: 600 },
             { n: 6, x: 1000 },
             { n: 1, x: 5200 },
+            { n: 3, x: 5500 },
+            { n: 2, x: 7400 },
         ],
         gates: [
             { type: 'doorway', x: 2200, requiredNumber: 10 },
