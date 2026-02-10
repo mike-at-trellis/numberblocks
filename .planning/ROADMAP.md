@@ -42,7 +42,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. Player walks into an NPC Numberblock and they combine -- the avatar physically transforms to the new number (blocks, color, face all update)
   2. Player can split and choose from 2-3 visual decomposition options (block arrangements, not text) -- one piece stays as the player, the other becomes an NPC
-  3. Player can undo the last combine/split or reset the entire room, and these controls are always visible as icons
+  3. Player can undo the last combine/split, and these controls are always visible as icons (reset removed — undo sufficient for a child)
   4. Combine and split play satisfying animated transformations with particle effects
   5. HUD displays the player's current number at all times
 **Plans:** 2 plans
