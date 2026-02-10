@@ -29,11 +29,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. All clickable elements are at least 60x60px and the UI uses icons/numbers only (no text labels)
   4. Player respawns instantly at nearest safe spot after falling off a platform (no death, no delay)
   5. A click-to-start screen appears before gameplay, unlocking browser audio context
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 01-01: Vite + TypeScript + Phaser 3.90.0 migration with texture-cached Numberblock rendering
-- [ ] 01-02: Player movement, physics, click-to-move, respawn, and scene flow
+- [ ] 01-01-PLAN.md -- Vite + TypeScript + Phaser 3.90.0 migration with texture-cached Numberblock rendering
+- [ ] 01-02-PLAN.md -- Player movement, physics, click-to-move, respawn, and scene flow
 
 ### Phase 2: Core Mechanics
 **Goal**: Player can combine with and split from other Numberblocks, with undo/reset, visual feedback, and a HUD -- the complete core gameplay loop
