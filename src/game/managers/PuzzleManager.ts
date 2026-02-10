@@ -177,6 +177,10 @@ export class PuzzleManager {
     private collectStar(star: Phaser.GameObjects.Sprite): void {
         if (!star.active) return;
 
+        // Disable physics body immediately to prevent multiple overlaps
+        const body = star.body as Phaser.Physics.Arcade.Body;
+        if (body) body.enable = false;
+
         this.starsCollected++;
         this.audio.playStarCollect();
         this.scene.tweens.killTweensOf(star);

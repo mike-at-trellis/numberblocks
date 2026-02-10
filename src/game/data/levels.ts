@@ -128,7 +128,7 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         ],
         goal: { x: 3300 },
         groundGaps: [
-            { x: 1450, width: 200 },
+            { x: 1500, width: 500 },
         ],
     },
 
@@ -160,7 +160,7 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         ],
         goal: { x: 4000 },
         groundGaps: [
-            { x: 2350, width: 180 },
+            { x: 2400, width: 500 },
         ],
     },
 
@@ -195,7 +195,7 @@ export const LEVEL_DATA: Record<number, LevelData> = {
         ],
         goal: { x: 4700 },
         groundGaps: [
-            { x: 3150, width: 200 },
+            { x: 3200, width: 500 },
         ],
     },
 };

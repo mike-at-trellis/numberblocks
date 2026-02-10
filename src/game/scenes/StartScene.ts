@@ -12,7 +12,7 @@ export class StartScene extends Phaser.Scene {
     }
 
     create(): void {
-        this.cameras.main.setBackgroundColor('#87CEEB');
+        this.cameras.main.setBackgroundColor('#4ccded');
 
         // Generate and cache all Numberblock textures so GameScene doesn't need to
         generateAllTextures(this);

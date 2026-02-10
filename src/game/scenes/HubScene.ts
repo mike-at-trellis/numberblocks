@@ -33,7 +33,7 @@ export class HubScene extends Phaser.Scene {
         const saveData = { completedLevels, starsByLevel, allComplete };
 
         this.cameras.main.fadeIn(400);
-        this.cameras.main.setBackgroundColor('#87CEEB');
+        this.cameras.main.setBackgroundColor('#41C2E8');
 
         // Start hub/cutscene music
         this.audioManager = new AudioManager(this);
