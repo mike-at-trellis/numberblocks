@@ -8,7 +8,7 @@ const BODY_H = 60;
 export class PlayerBlock extends Phaser.Physics.Arcade.Sprite {
     private currentNumber: number = 3;
     private wasAirborne: boolean = false;
-    private baseScale: number = 1;
+    public baseScale: number = 1;
     private walkTween: Phaser.Tweens.Tween | null = null;
     private isWalking: boolean = false;
     private numberling: Phaser.GameObjects.Text;

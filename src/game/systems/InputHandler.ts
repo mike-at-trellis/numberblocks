@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { PlayerBlock } from '../entities/PlayerBlock';
+import { PlayerStateMachine } from './PlayerStateMachine';
 
 const WALK_SPEED = 200;
 const JUMP_VELOCITY = 450;
@@ -11,6 +12,7 @@ export class InputHandler {
     private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
     private spaceKey: Phaser.Input.Keyboard.Key;
     private targetX: number | null = null;
+    private stateMachine: PlayerStateMachine | null = null;
 
     constructor(scene: Phaser.Scene, player: PlayerBlock) {
         this.scene = scene;
@@ -20,12 +22,25 @@ export class InputHandler {
         this.spaceKey = scene.input.keyboard!.addKey('SPACE');
 
         scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            // Block clicks during locked states (combining/splitting)
+            if (this.stateMachine?.isLocked) return;
             // Use worldX for correct position in scrolling world (research Pitfall 2)
             this.targetX = pointer.worldX;
         });
     }
 
+    setStateMachine(sm: PlayerStateMachine): void {
+        this.stateMachine = sm;
+    }
+
     update(): void {
+        // Block all input during locked states (combining/splitting animation)
+        if (this.stateMachine?.isLocked) {
+            const body = this.player.body as Phaser.Physics.Arcade.Body;
+            body.setVelocityX(0);
+            return;
+        }
+
         const body = this.player.body as Phaser.Physics.Arcade.Body;
 
         // Movement priority: keyboard > click-to-move > idle
