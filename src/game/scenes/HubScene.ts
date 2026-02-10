@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { generateAllTextures, createNumberBlockSprite } from '../rendering/NumberBlockRenderer';
 import { LEVEL_STORY, TOWER_COLORS } from '../data/story';
+import { RAINBOW_COLORS } from '../data/numberblocks';
 import { SaveManager } from '../managers/SaveManager';
 import { AudioManager } from '../managers/AudioManager';
 
@@ -148,8 +149,20 @@ export class HubScene extends Phaser.Scene {
             const isNew = justCompleted != null && completedLevels[i] === justCompleted;
 
             // Main body fill
-            rocketGfx.fillStyle(color, 1);
-            rocketGfx.fillRect(rocketX - w / 2, top, w, sectionH);
+            if (i === 2) {
+                // Rainbow stripes for floor 3 (Seven's floor)
+                const stripeH = sectionH / RAINBOW_COLORS.length;
+                for (let s = 0; s < RAINBOW_COLORS.length; s++) {
+                    rocketGfx.fillStyle(RAINBOW_COLORS[s], 1);
+                    rocketGfx.fillRect(
+                        rocketX - w / 2, top + s * stripeH,
+                        w, stripeH + 1 // +1 to avoid sub-pixel gaps
+                    );
+                }
+            } else {
+                rocketGfx.fillStyle(color, 1);
+                rocketGfx.fillRect(rocketX - w / 2, top, w, sectionH);
+            }
 
             // Block grid pattern (gives it a "built from blocks" look)
             const blockSize = 20;
@@ -162,7 +175,8 @@ export class HubScene extends Phaser.Scene {
             }
 
             // Darker side panels (3D-ish depth)
-            const darkerColor = Phaser.Display.Color.IntegerToColor(color).darken(30).color;
+            const panelColor = i === 2 ? 0x333333 : color;
+            const darkerColor = Phaser.Display.Color.IntegerToColor(panelColor).darken(30).color;
             rocketGfx.fillStyle(darkerColor, 0.7);
             rocketGfx.fillRect(rocketX - w / 2, top, 10, sectionH);
             rocketGfx.fillRect(rocketX + w / 2 - 10, top, 10, sectionH);

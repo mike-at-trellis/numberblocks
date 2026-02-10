@@ -25,7 +25,7 @@ const COLORS: Record<number, number> = {
 
 // Rainbow colors for Numberblock 7 (bottom block to top block).
 // Each of the 7 blocks gets a different rainbow color.
-const RAINBOW_COLORS: number[] = [
+export const RAINBOW_COLORS: number[] = [
     0xff0000, // red (block 1, bottom)
     0xff8800, // orange (block 2)
     0xffdd00, // yellow (block 3)
