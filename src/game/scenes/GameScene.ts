@@ -189,8 +189,8 @@ export class GameScene extends Phaser.Scene {
         this.onSplitBackToStep1 = () => this.handleSplitBackToStep1();
         this.onUndoRequested = () => this.handleUndo();
         this.onHomeRequested = () => {
-            // GameScene.scene.start stops GameScene and starts StartScene.
-            // GameScene's shutdown handler stops HUDScene.
+            // Stop HUDScene first, before we transition away
+            this.scene.stop('HUDScene');
             this.scene.start('StartScene');
         };
 
@@ -214,7 +214,6 @@ export class GameScene extends Phaser.Scene {
             EventBus.off('split-back-to-step1', this.onSplitBackToStep1);
             EventBus.off('undo-requested', this.onUndoRequested);
             EventBus.off('home-requested', this.onHomeRequested);
-            this.scene.stop('HUDScene');
         });
     }
 
