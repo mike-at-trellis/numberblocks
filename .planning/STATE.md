@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-02-10)
 Phase: 4 of 4 (Puzzles + Progression)
 Plan: 2 of 2 in current phase -- COMPLETE
 Status: Phase 04 complete. All phases complete. Game feature-complete for v1.0.
-Last activity: 2026-02-10 -- Completed Plan 04-02 (save, audio, levels 3-5, 13 playtest fixes)
+Last activity: 2026-02-10 -- Post-playtest visual fix pass (logo, gate redesign, hub stars, numberlings)
 
 Progress: [##########] 100%
 
@@ -84,6 +84,8 @@ Recent decisions affecting current work:
 - ConditionalPlatform has 200ms grace period before enabling physics after fade-in
 - Square gate checks [1, 4, 9, 16] as valid square numbers
 - completedLevels threaded through HubScene -> CutsceneScene -> GameScene for progress tracking
+- Gate visual: candy-stripe barrier (150px visible, 500px physics), white badge with number, flashes red on reject
+- Hub star display uses simple text label instead of drawn star shapes to avoid rendering bugs
 
 ### Pending Todos
 
@@ -96,5 +98,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Completed 04-02-PLAN.md (all phases complete)
+Stopped at: Post-playtest visual fix pass complete (logo, gates, hub stars, numberlings)
 Resume file: .planning/phases/04-puzzles-progression/04-02-SUMMARY.md

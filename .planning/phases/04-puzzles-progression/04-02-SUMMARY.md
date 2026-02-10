@@ -132,10 +132,34 @@ None - no external service configuration required.
 - Tower-complete celebration and free play mode functional
 - This completes Phase 4 (the final phase). The game is feature-complete for milestone v1.0.
 
+## Post-Playtest Visual Fix Pass (2026-02-10)
+
+A second round of playtesting identified 5 additional visual/UI issues. Three atomic commits addressed them:
+
+### Commits
+
+1. **`19ff860`** - fix(04-02): add Numberblocks logo to splash screen
+2. **`c096407`** - fix(04-02): redesign gates as colorful candy-stripe barriers with number badges
+3. **`a22b7e6`** - fix(04-02): fix hub star display and numberling positioning
+
+### Fixes Applied
+
+1. **Splash screen logo**: Added `preload()` to load `nb.jpg`, displayed centered at y=180 with 400px width, play button shifted down
+2. **Gate visual redesign**: Replaced rocket-style gates with candy-stripe barriers (150px visible, 500px physics). Doorway gates get circular white badge with number; square gates get rounded-square badge with square icon. Badge flashes red 200ms on rejection, number text always returns to alpha=1
+3. **Hub star display**: Replaced broken mini-star graphics (tiny shapes spanning full width) with clean "★ N" yellow text label at nodeY+36
+4. **Numberling positioning**: Kill all tweens immediately after scaling decorative sprites, recalculate position from actual displayHeight, set depth above sprite, restart bob with 4px amplitude from corrected position
+5. **Home button verification**: Confirmed hub home -> StartScene and in-game home -> HubScene both work correctly (no code change needed)
+
+### Files Modified
+
+- `src/game/scenes/StartScene.ts` - Logo preload and display, play button repositioned
+- `src/game/entities/NumberGate.ts` - Complete visual rewrite with candy-stripe barrier design
+- `src/game/scenes/HubScene.ts` - Star text label, title offset, numberling fix
+
 ## Self-Check: PASSED
 
-- All 11 source files verified on disk
-- All 5 commits verified in git log (7e0d57c, d051da6, 749b010, ba8dc7b, 70ccff8)
+- All source files verified on disk
+- All 8 commits verified in git log (7e0d57c, d051da6, 749b010, ba8dc7b, 70ccff8, 19ff860, c096407, a22b7e6)
 - `npx tsc --noEmit` passes with zero errors
 
 ---
