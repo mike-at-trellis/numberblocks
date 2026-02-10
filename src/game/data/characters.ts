@@ -16,8 +16,8 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         catchphrases: ["I'm One!", "That was fun!"],
         hintTemplate: 'Need a {n}?',
         greetingLine: 'Hi there!',
-        idleAnimation: 'bounce',
-        idleParams: { height: 6, duration: 800 },
+        idleAnimation: 'pulse',
+        idleParams: { scaleAmount: 0.02, duration: 2400 },
         signatureMove: 'bounce',
     },
     2: {
@@ -26,7 +26,7 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         hintTemplate: 'Need a {n}?',
         greetingLine: 'One-two, one-two!',
         idleAnimation: 'sway',
-        idleParams: { angle: 5, duration: 600 },
+        idleParams: { angle: 2, duration: 1400 },
         signatureMove: 'sway',
     },
     3: {
@@ -35,7 +35,7 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         hintTemplate: 'Need a {n}?',
         greetingLine: 'Easy peasy lemon squeezy!',
         idleAnimation: 'juggle',
-        idleParams: { height: 5, duration: 400, beats: 3 },
+        idleParams: { height: 2, duration: 700, beats: 3 },
         signatureMove: 'juggle',
     },
     4: {
@@ -44,7 +44,7 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         hintTemplate: 'Need a {n}?',
         greetingLine: "I'm a square!",
         idleAnimation: 'pulse',
-        idleParams: { scaleAmount: 0.06, duration: 1200 },
+        idleParams: { scaleAmount: 0.02, duration: 2000 },
         signatureMove: 'pulse',
     },
     5: {
@@ -52,8 +52,8 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         catchphrases: ['Hi-five!', 'I feel alive!'],
         hintTemplate: 'Need a {n}?',
         greetingLine: 'Hi-five!',
-        idleAnimation: 'rhythm',
-        idleParams: { height: 4, duration: 500 },
+        idleAnimation: 'sway',
+        idleParams: { angle: 1.5, duration: 2000 },
         signatureMove: 'rhythm',
     },
     6: {
@@ -62,7 +62,7 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         hintTemplate: 'Need a {n}?',
         greetingLine: 'Roll the dice!',
         idleAnimation: 'tilt',
-        idleParams: { angle: 4, duration: 1500 },
+        idleParams: { angle: 2, duration: 2400 },
         signatureMove: 'tilt',
     },
     7: {
@@ -71,7 +71,7 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         hintTemplate: 'Need a {n}?',
         greetingLine: 'Lucky Seven!',
         idleAnimation: 'shimmer',
-        idleParams: { alphaMin: 0.82, duration: 700 },
+        idleParams: { alphaMin: 0.92, duration: 1600 },
         signatureMove: 'shimmer',
     },
     8: {
@@ -80,7 +80,7 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         hintTemplate: 'Need a {n}?',
         greetingLine: 'Octoblock!',
         idleAnimation: 'flex',
-        idleParams: { widthAmount: 0.05, duration: 1000 },
+        idleParams: { widthAmount: 0.02, duration: 2000 },
         signatureMove: 'flex',
     },
     9: {
@@ -89,7 +89,7 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         hintTemplate: 'Need a {n}?',
         greetingLine: 'Ah-choo!',
         idleAnimation: 'shake',
-        idleParams: { amount: 2, duration: 2000, shakeAt: 1500 },
+        idleParams: { amount: 1, duration: 3500, shakeAt: 2800 },
         signatureMove: 'shake',
     },
     10: {
@@ -98,7 +98,7 @@ export const CHARACTER_DATA: Record<number, CharacterPersonality> = {
         hintTemplate: 'Need a {n}?',
         greetingLine: 'Blast off!',
         idleAnimation: 'countdown',
-        idleParams: { swayAngle: 3, duration: 1400 },
+        idleParams: { swayAngle: 1.5, duration: 2400 },
         signatureMove: 'countdown',
     },
 };

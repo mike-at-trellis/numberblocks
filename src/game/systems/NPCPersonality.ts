@@ -206,7 +206,7 @@ export class NPCPersonality {
                     duration: idleParams.duration ?? 500,
                     yoyo: true,
                     repeat: -1,
-                    ease: 'Back.easeOut',
+                    ease: 'Sine.easeInOut',
                 });
                 break;
             }

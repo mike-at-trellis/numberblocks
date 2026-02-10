@@ -40,12 +40,12 @@ export class HubScene extends Phaser.Scene {
         const floorBlockCount = 4;
         const cell = BLOCK_SIZE + BLOCK_GAP;
         const floorWidth = floorBlockCount * cell - BLOCK_GAP;
-        const floorHeight = BLOCK_SIZE;
+        const floorSpacing = 100; // Generous vertical spacing between floors
 
         for (let i = 0; i < completedLevels.length; i++) {
             const floorIndex = i; // 0-based
             const floorColor = TOWER_COLORS[floorIndex] ?? 0xcccccc;
-            const floorY = towerBaseY - floorIndex * (floorHeight + BLOCK_GAP);
+            const floorY = towerBaseY - floorIndex * floorSpacing;
 
             const isNewFloor = justCompleted != null && completedLevels[i] === justCompleted;
 
@@ -93,7 +93,7 @@ export class HubScene extends Phaser.Scene {
 
         for (let i = 0; i < LEVEL_STORY.length; i++) {
             const level = LEVEL_STORY[i];
-            const nodeY = towerBaseY - i * (floorHeight + BLOCK_GAP);
+            const nodeY = towerBaseY - i * floorSpacing;
             const nodeX = nodeBaseX;
             const isCompleted = completedLevels.includes(level.id);
             const isUnlocked = level.id === nextUnlocked;
