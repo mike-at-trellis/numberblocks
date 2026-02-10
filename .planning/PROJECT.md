@@ -71,6 +71,7 @@ Solving math puzzles by physically transforming — combining blocks to add, spl
 | Build tooling OK | Developer is experienced — proper toolchain welcome | — Pending |
 | Sound/music in v1 | Essential for engagement with a 4.5-year-old | — Pending |
 | Simple file-based save | Parent can hand-edit if needed | — Pending |
+| TypeScript | Developer preference — better tooling, type safety | — Pending |
 
 ---
-*Last updated: 2026-02-10 after user review*
+*Last updated: 2026-02-10 after requirements definition*
