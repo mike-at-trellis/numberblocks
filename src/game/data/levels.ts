@@ -44,125 +44,158 @@ export interface LevelData {
 const GROUND_Y = 700;
 
 export const LEVEL_DATA: Record<number, LevelData> = {
-    // Level 1: "The First Floor" (1 gate, ~2 min)
+    // Level 1: "The First Floor" -- doubled length, 2 gates, gentle intro
+    // Puzzle: combine 1+2=3, pass gate, find NPC(1), combine 3+1=4, pass second gate
     1: {
         id: 1,
-        worldWidth: 1600,
-        groundY: GROUND_Y,
-        playerStart: { x: 100, n: 1 },
-        platforms: [],
-        npcs: [
-            { n: 2, x: 400 },
-        ],
-        gates: [
-            { type: 'doorway', x: 800, requiredNumber: 3 },
-        ],
-        stars: [
-            { x: 850, y: GROUND_Y - 40, gateIndex: 0 },
-        ],
-        goal: { x: 1200 },
-    },
-
-    // Level 2: "Five Comes Alive" (2 gates, ~2.5 min)
-    2: {
-        id: 2,
-        worldWidth: 2000,
+        worldWidth: 3200,
         groundY: GROUND_Y,
         playerStart: { x: 100, n: 1 },
         platforms: [
-            { x: 1000, y: GROUND_Y - 52, width: 180, oneWay: true },
+            { x: 1400, y: GROUND_Y - 52, width: 180, oneWay: true },
         ],
         npcs: [
-            { n: 3, x: 350 },
-            { n: 1, x: 900 },
+            { n: 2, x: 600 },
+            { n: 1, x: 1700 },
         ],
         gates: [
-            { type: 'doorway', x: 700, requiredNumber: 4 },
-            { type: 'square', x: 1200, requiredNumber: 4 },
+            { type: 'doorway', x: 1100, requiredNumber: 3 },
+            { type: 'doorway', x: 2300, requiredNumber: 4 },
         ],
         stars: [
-            { x: 750, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 1250, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 1150, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 2350, y: GROUND_Y - 40, gateIndex: 1 },
         ],
-        goal: { x: 1600 },
+        goal: { x: 2900 },
     },
 
-    // Level 3: "Dice and Rainbows" (2 gates, ~3 min)
+    // Level 2: "Five Comes Alive" -- doubled, 3 gates, square gate concept
+    // Puzzle: combine 1+3=4, pass doorway(4), combine 4+1=5, pass doorway(5), pass square gate(4 required, but player is 5 -- must split!)
+    // Actually simpler: combine 1+3=4, pass first doorway, then pick up NPC(1) to become 5, pass second gate, then square gate accepts 4 or 9 -- player must split 5->4+1
+    // Redesign: combine 1+3=4, pass doorway(4), walk further, find NPC(1), combine 4+1=5, pass doorway(5), find NPC(4), no need -- just pass square gate (player is 5 but need square)
+    // Keep it simpler for level 2: combine 1+3=4, pass doorway(4), find platform, pass square gate requiring 4 (player IS 4 so passes), then find NPC(1), combine to 5, pass doorway(5)
+    2: {
+        id: 2,
+        worldWidth: 4000,
+        groundY: GROUND_Y,
+        playerStart: { x: 100, n: 1 },
+        platforms: [
+            { x: 1500, y: GROUND_Y - 52, width: 180, oneWay: true },
+            { x: 2800, y: GROUND_Y - 52, width: 180, oneWay: true },
+        ],
+        npcs: [
+            { n: 3, x: 500 },
+            { n: 1, x: 1800 },
+        ],
+        gates: [
+            { type: 'doorway', x: 1100, requiredNumber: 4 },
+            { type: 'square', x: 2200, requiredNumber: 4 },
+            { type: 'doorway', x: 3200, requiredNumber: 5 },
+        ],
+        stars: [
+            { x: 1150, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 2250, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 3250, y: GROUND_Y - 40, gateIndex: 2 },
+        ],
+        goal: { x: 3600 },
+    },
+
+    // Level 3: "Dice and Rainbows" -- doubled, 3 gates
+    // REDESIGNED (Issue 12): gate requires 6, then conditional platform requires 3 (not 6!)
+    // Puzzle: combine 2+4=6, pass doorway(6), then must split 6->3+3 to cross conditional platform(3),
+    //         then find NPC(4) on other side, combine 3+4=7, pass doorway(7)
     3: {
         id: 3,
-        worldWidth: 1800,
+        worldWidth: 3600,
         groundY: GROUND_Y,
         playerStart: { x: 100, n: 2 },
-        platforms: [],
+        platforms: [
+            { x: 1800, y: GROUND_Y - 52, width: 180, oneWay: true },
+        ],
         npcs: [
-            { n: 4, x: 400 },
+            { n: 4, x: 500 },
+            { n: 4, x: 2200 },
         ],
         gates: [
-            { type: 'doorway', x: 800, requiredNumber: 6 },
-            { type: 'conditional-platform', x: 1100, requiredNumber: 6, platformY: GROUND_Y - 80 },
+            { type: 'doorway', x: 1000, requiredNumber: 6 },
+            { type: 'conditional-platform', x: 1500, requiredNumber: 3, platformY: GROUND_Y - 80 },
+            { type: 'doorway', x: 2800, requiredNumber: 7 },
         ],
         stars: [
-            { x: 850, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 1150, y: GROUND_Y - 120, gateIndex: 1 },
+            { x: 1050, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 1550, y: GROUND_Y - 120, gateIndex: 1 },
+            { x: 2850, y: GROUND_Y - 40, gateIndex: 2 },
         ],
-        goal: { x: 1500 },
+        goal: { x: 3300 },
         groundGaps: [
-            { x: 1050, width: 200 },
+            { x: 1450, width: 200 },
         ],
     },
 
-    // Level 4: "Super Blocks" (3 gates, ~3.5 min)
-    // Puzzle: combine 3+5=8, pass 8-gate, split 8->5+3 (keep 5), pass 5-gate, cross 5-platform
+    // Level 4: "Super Blocks" -- doubled, 4 gates
+    // Puzzle: combine 3+5=8, pass 8-gate, split 8->5+3 (keep 5), pass 5-gate,
+    //         cross 5-platform over gap, find NPC(3), combine 5+3=8, pass 8-gate again
     4: {
         id: 4,
-        worldWidth: 2200,
+        worldWidth: 4400,
         groundY: GROUND_Y,
         playerStart: { x: 100, n: 3 },
-        platforms: [],
+        platforms: [
+            { x: 2000, y: GROUND_Y - 52, width: 180, oneWay: true },
+        ],
         npcs: [
-            { n: 5, x: 350 },
+            { n: 5, x: 500 },
+            { n: 3, x: 2800 },
         ],
         gates: [
-            { type: 'doorway', x: 700, requiredNumber: 8 },
-            { type: 'doorway', x: 1300, requiredNumber: 5 },
-            { type: 'conditional-platform', x: 1600, requiredNumber: 5, platformY: GROUND_Y - 80 },
+            { type: 'doorway', x: 1000, requiredNumber: 8 },
+            { type: 'doorway', x: 1800, requiredNumber: 5 },
+            { type: 'conditional-platform', x: 2400, requiredNumber: 5, platformY: GROUND_Y - 80 },
+            { type: 'doorway', x: 3400, requiredNumber: 8 },
         ],
         stars: [
-            { x: 750, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 1350, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 1050, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 1850, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 2450, y: GROUND_Y - 120, gateIndex: 2 },
         ],
-        goal: { x: 1900 },
+        goal: { x: 4000 },
         groundGaps: [
-            { x: 1550, width: 180 },
+            { x: 2350, width: 180 },
         ],
     },
 
-    // Level 5: "Blast Off!" (3 gates, ~4 min)
-    // Puzzle: combine 4+6=10, pass 10-gate, split 10->9+1 (keep 9), pass 9-square-gate,
-    //         combine 9+NPC(1)=10, conditional platform appears, cross to goal
+    // Level 5: "Blast Off!" -- doubled, 4 gates, hardest
+    // Puzzle: combine 4+6=10, pass 10-gate, split 10->9+1 (keep 9), pass square-gate(9),
+    //         find NPC(1) after square gate, combine 9+1=10, cross 10-platform over gap,
+    //         find NPC(5), combine 10+5=15... no that exceeds complexity.
+    // Simpler ending: after crossing 10-platform, pass final doorway(10), reach goal
     5: {
         id: 5,
-        worldWidth: 2500,
+        worldWidth: 5000,
         groundY: GROUND_Y,
         playerStart: { x: 100, n: 4 },
-        platforms: [],
+        platforms: [
+            { x: 2200, y: GROUND_Y - 52, width: 180, oneWay: true },
+            { x: 3600, y: GROUND_Y - 52, width: 180, oneWay: true },
+        ],
         npcs: [
-            { n: 6, x: 400 },
-            { n: 1, x: 1500 },
+            { n: 6, x: 550 },
+            { n: 1, x: 2600 },
         ],
         gates: [
-            { type: 'doorway', x: 800, requiredNumber: 10 },
-            { type: 'square', x: 1400, requiredNumber: 9 },
-            { type: 'conditional-platform', x: 1800, requiredNumber: 10, platformY: GROUND_Y - 80 },
+            { type: 'doorway', x: 1200, requiredNumber: 10 },
+            { type: 'square', x: 2000, requiredNumber: 9 },
+            { type: 'conditional-platform', x: 3200, requiredNumber: 10, platformY: GROUND_Y - 80 },
+            { type: 'doorway', x: 4200, requiredNumber: 10 },
         ],
         stars: [
-            { x: 850, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 1450, y: GROUND_Y - 40, gateIndex: 1 },
-            { x: 1850, y: GROUND_Y - 120, gateIndex: 2 },
+            { x: 1250, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 2050, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 3250, y: GROUND_Y - 120, gateIndex: 2 },
         ],
-        goal: { x: 2200 },
+        goal: { x: 4700 },
         groundGaps: [
-            { x: 1750, width: 200 },
+            { x: 3150, width: 200 },
         ],
     },
 };

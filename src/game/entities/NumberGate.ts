@@ -38,7 +38,7 @@ export class NumberGate extends Phaser.GameObjects.Container {
         this.gateIndex = gateIndex;
 
         const gateWidth = config.width ?? 60;
-        const gateHeight = 120;
+        const gateHeight = 500; // Tall enough to prevent jumping over
 
         // Gate frame -- wood-like appearance
         this.gateFrame = scene.add.rectangle(0, -gateHeight / 2, gateWidth, gateHeight, 0x886644);
@@ -92,6 +92,7 @@ export class NumberGate extends Phaser.GameObjects.Container {
 
         // Create a physics body for the gate frame
         // We create a separate invisible rectangle for physics since Container doesn't have physics
+        // Use full gate height for physics to prevent jumping over
         const physRect = scene.add.rectangle(x, groundY - gateHeight / 2, gateWidth, gateHeight);
         physRect.setVisible(false);
         scene.physics.add.existing(physRect, true);
@@ -142,7 +143,7 @@ export class NumberGate extends Phaser.GameObjects.Container {
         // Gate slides up (open animation)
         this.scene.tweens.add({
             targets: this,
-            y: this.y - 130,
+            y: this.y - 520,
             duration: 400,
             ease: 'Back.easeIn',
         });
