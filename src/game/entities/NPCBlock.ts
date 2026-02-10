@@ -1,0 +1,50 @@
+import Phaser from 'phaser';
+import { MAX_DISPLAY_HEIGHT } from '../data/numberblocks';
+import { generateNumberBlockTexture, createNumberling } from '../rendering/NumberBlockRenderer';
+
+export class NPCBlock extends Phaser.Physics.Arcade.Sprite {
+    private npcNumber: number;
+    private numberling: Phaser.GameObjects.Text;
+
+    constructor(scene: Phaser.Scene, x: number, y: number, n: number) {
+        const key = generateNumberBlockTexture(scene, n);
+        super(scene, x, y, key);
+
+        this.npcNumber = n;
+
+        scene.add.existing(this);
+        scene.physics.add.existing(this);
+
+        this.setOrigin(0.5, 1);
+
+        const body = this.body as Phaser.Physics.Arcade.Body;
+        body.setImmovable(true);
+        body.setAllowGravity(false);
+        body.setSize(48, 60);
+        body.setOffset((this.width - 48) / 2, this.height - 60);
+
+        // Scale down if texture height exceeds MAX_DISPLAY_HEIGHT
+        const frame = scene.textures.get(key).get();
+        let spriteDisplayH = frame.height;
+        if (frame.height > MAX_DISPLAY_HEIGHT) {
+            const scale = MAX_DISPLAY_HEIGHT / frame.height;
+            this.setScale(scale);
+            spriteDisplayH = MAX_DISPLAY_HEIGHT;
+        }
+
+        // Floating numberling label
+        this.numberling = createNumberling(scene, x, y, n, spriteDisplayH);
+    }
+
+    getNumber(): number {
+        return this.npcNumber;
+    }
+
+    destroy(fromScene?: boolean): void {
+        if (this.numberling) {
+            this.scene.tweens.killTweensOf(this.numberling);
+            this.numberling.destroy();
+        }
+        super.destroy(fromScene);
+    }
+}
