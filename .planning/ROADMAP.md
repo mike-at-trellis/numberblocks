@@ -45,11 +45,11 @@ Plans:
   3. Player can undo the last combine/split or reset the entire room, and these controls are always visible as icons
   4. Combine and split play satisfying animated transformations with particle effects
   5. HUD displays the player's current number at all times
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 02-01: NumberManager, NPC entities, combine mechanic with body-swap and state machine
-- [ ] 02-02: Split mechanic with visual chooser, undo/reset stack, HUD, and visual feedback system
+- [ ] 02-01-PLAN.md -- State machine, NPC entities, NumberManager, combine mechanic with body-swap and VFX
+- [ ] 02-02-PLAN.md -- Split mechanic with visual chooser, undo/reset, HUD overlay, and split VFX
 
 ### Phase 3: Characters + Story
 **Goal**: NPC Numberblocks have personality, a light story connects the levels, and celebration moments are defined -- the narrative foundation that puzzle levels will be designed around
