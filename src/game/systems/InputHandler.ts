@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { PlayerBlock } from '../entities/PlayerBlock';
 import { PlayerStateMachine } from './PlayerStateMachine';
+import { EventBus } from '../EventBus';
 
 const WALK_SPEED = 200;
 const JUMP_VELOCITY = 450;
@@ -11,6 +12,7 @@ export class InputHandler {
     private player: PlayerBlock;
     private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
     private spaceKey: Phaser.Input.Keyboard.Key;
+    private splitKey: Phaser.Input.Keyboard.Key;
     private targetX: number | null = null;
     private stateMachine: PlayerStateMachine | null = null;
 
@@ -20,6 +22,7 @@ export class InputHandler {
 
         this.cursors = scene.input.keyboard!.createCursorKeys();
         this.spaceKey = scene.input.keyboard!.addKey('SPACE');
+        this.splitKey = scene.input.keyboard!.addKey('S');
 
         scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
             // Block clicks during locked states (combining/splitting)
@@ -39,6 +42,11 @@ export class InputHandler {
             const body = this.player.body as Phaser.Physics.Arcade.Body;
             body.setVelocityX(0);
             return;
+        }
+
+        // Split key (S) -- request split if not locked
+        if (Phaser.Input.Keyboard.JustDown(this.splitKey)) {
+            EventBus.emit('split-requested');
         }
 
         const body = this.player.body as Phaser.Physics.Arcade.Body;

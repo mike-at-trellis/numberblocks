@@ -16,7 +16,7 @@ export class PlayerStateMachine {
     }
 
     get isLocked(): boolean {
-        return this.state === 'COMBINING' || this.state === 'SPLITTING';
+        return this.state === 'COMBINING' || this.state === 'SPLITTING' || this.state === 'CHOOSING_SPLIT';
     }
 
     canTransition(to: PlayerState): boolean {

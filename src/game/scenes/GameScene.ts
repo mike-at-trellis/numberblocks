@@ -26,6 +26,13 @@ export class GameScene extends Phaser.Scene {
     private vfx!: VFXSystem;
     private npcGroup!: Phaser.Physics.Arcade.Group;
 
+    // Bound EventBus listener references for cleanup
+    private onSplitRequested!: () => void;
+    private onSplitChosen!: (data: { parts: [number, number] }) => void;
+    private onSplitCancelled!: () => void;
+    private onUndoRequested!: () => void;
+    private onResetRequested!: () => void;
+
     constructor() {
         super({ key: 'GameScene' });
     }
@@ -157,11 +164,36 @@ export class GameScene extends Phaser.Scene {
             npcDefinitions.map(npc => ({ n: npc.n, x: npc.x, y: GROUND_Y }))
         );
 
+        // --- Launch HUD overlay scene ---
+        this.scene.launch('HUDScene');
+
+        // Emit initial player number for HUD
+        EventBus.emit('player-number-changed', { number: this.player.getNumber() });
+
+        // --- EventBus listeners for split / undo / reset ---
+        this.onSplitRequested = () => this.handleSplitRequest();
+        this.onSplitChosen = (data: { parts: [number, number] }) => this.handleSplitChosen(data.parts);
+        this.onSplitCancelled = () => this.stateMachine.transition('IDLE');
+        this.onUndoRequested = () => this.handleUndo();
+        this.onResetRequested = () => this.handleReset();
+
+        EventBus.on('split-requested', this.onSplitRequested);
+        EventBus.on('split-chosen', this.onSplitChosen);
+        EventBus.on('split-cancelled', this.onSplitCancelled);
+        EventBus.on('undo-requested', this.onUndoRequested);
+        EventBus.on('reset-requested', this.onResetRequested);
+
         // Clean up on scene shutdown
         this.events.on('shutdown', () => {
             if (this.inputHandler) {
                 this.inputHandler.destroy();
             }
+            EventBus.off('split-requested', this.onSplitRequested);
+            EventBus.off('split-chosen', this.onSplitChosen);
+            EventBus.off('split-cancelled', this.onSplitCancelled);
+            EventBus.off('undo-requested', this.onUndoRequested);
+            EventBus.off('reset-requested', this.onResetRequested);
+            this.scene.stop('HUDScene');
         });
     }
 
@@ -219,6 +251,140 @@ export class GameScene extends Phaser.Scene {
 
         // Notify UI/other systems
         EventBus.emit('player-number-changed', { number: newNumber });
+        EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
+    }
+
+    private handleSplitRequest(): void {
+        // Guard: only split from valid states (IDLE/WALKING)
+        if (!this.stateMachine.canTransition('CHOOSING_SPLIT')) return;
+
+        // Can't split 1
+        if (this.player.getNumber() < 2) return;
+
+        this.stateMachine.transition('CHOOSING_SPLIT');
+
+        const options = this.numberManager.getDecompositions(this.player.getNumber(), 3);
+
+        EventBus.emit('show-split-chooser', {
+            currentNumber: this.player.getNumber(),
+            options,
+        });
+    }
+
+    private handleSplitChosen(parts: [number, number]): void {
+        if (!this.stateMachine.transition('SPLITTING')) return;
+
+        const [keepNumber, spawnNumber] = parts;
+        const spawnX = this.player.x + 80;
+
+        // Record action for undo
+        this.actionStack.push({
+            type: 'split',
+            playerBefore: this.player.getNumber(),
+            playerAfter: keepNumber,
+            npcNumber: spawnNumber,
+            npcX: spawnX,
+            npcY: GROUND_Y,
+        });
+
+        // Update player to the kept number
+        this.player.setNumber(keepNumber);
+
+        // Spawn NPC with the other number
+        const npcBlock = new NPCBlock(this, spawnX, GROUND_Y, spawnNumber);
+        npcBlock.setDepth(5);
+        this.npcGroup.add(npcBlock);
+        this.physics.add.collider(npcBlock, this.platforms);
+
+        // Add overlap so newly spawned NPC can be combined with later
+        this.physics.add.overlap(
+            this.player,
+            npcBlock,
+            () => this.handleCombine(npcBlock)
+        );
+
+        // Play split VFX and return to IDLE when done
+        this.vfx.playSplitEffect(this.player.x, this.player.y, () => {
+            this.stateMachine.transition('IDLE');
+        });
+
+        // Notify UI
+        EventBus.emit('player-number-changed', { number: keepNumber });
+        EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
+    }
+
+    private handleUndo(): void {
+        // Guard: can't undo if nothing to undo or during animations
+        if (!this.actionStack.canUndo || this.stateMachine.isLocked) return;
+
+        const action = this.actionStack.pop()!;
+
+        if (action.type === 'combine') {
+            // Undo combine: restore player to before, recreate the consumed NPC
+            this.player.setNumber(action.playerBefore);
+
+            const npcBlock = new NPCBlock(this, action.npcX, action.npcY, action.npcNumber);
+            npcBlock.setDepth(5);
+            this.npcGroup.add(npcBlock);
+            this.physics.add.collider(npcBlock, this.platforms);
+            this.physics.add.overlap(
+                this.player,
+                npcBlock,
+                () => this.handleCombine(npcBlock)
+            );
+        } else if (action.type === 'split') {
+            // Undo split: find and destroy the spawned NPC, restore player
+            const children = this.npcGroup.getChildren() as NPCBlock[];
+            for (const child of children) {
+                if (
+                    child.getNumber() === action.npcNumber &&
+                    Math.abs(child.x - action.npcX) < 100 &&
+                    child.active
+                ) {
+                    child.destroy();
+                    break;
+                }
+            }
+            this.player.setNumber(action.playerBefore);
+        }
+
+        EventBus.emit('player-number-changed', { number: action.playerBefore });
+        EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
+    }
+
+    private handleReset(): void {
+        // Guard: can't reset during animations
+        if (this.stateMachine.isLocked) return;
+
+        // Destroy all current NPCs
+        this.npcGroup.clear(true, true);
+
+        // Get initial state
+        const initial = this.actionStack.getInitialState();
+        if (!initial) return;
+
+        // Restore player number
+        this.player.setNumber(initial.playerNumber);
+
+        // Recreate all initial NPCs
+        for (const npcDef of initial.npcs) {
+            const npcBlock = new NPCBlock(this, npcDef.x, npcDef.y, npcDef.n);
+            npcBlock.setDepth(5);
+            this.npcGroup.add(npcBlock);
+            this.physics.add.collider(npcBlock, this.platforms);
+            this.physics.add.overlap(
+                this.player,
+                npcBlock,
+                () => this.handleCombine(npcBlock)
+            );
+        }
+
+        // Clear the action stack
+        this.actionStack.clear();
+
+        // Notify UI
+        EventBus.emit('player-number-changed', { number: initial.playerNumber });
+        EventBus.emit('undo-state-changed', { canUndo: false });
     }
 
     update(): void {

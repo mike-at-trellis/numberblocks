@@ -106,4 +106,33 @@ export class VFXSystem {
             },
         });
     }
+
+    /**
+     * Burst circle particles at (x, y) with a brief white flash effect.
+     * Calls onComplete after 300ms.
+     */
+    playSplitEffect(x: number, y: number, onComplete: () => void): void {
+        // Burst particles
+        this.splitEmitter.explode(25, x, y - 30);
+
+        // Brief white flash rectangle
+        const flash = this.scene.add.rectangle(x, y, 60, 80, 0xffffff, 0.5);
+        flash.setDepth(99);
+        this.scene.tweens.add({
+            targets: flash,
+            scaleX: 2,
+            scaleY: 2,
+            alpha: 0,
+            duration: 150,
+            ease: 'Quad.easeOut',
+            onComplete: () => {
+                flash.destroy();
+            },
+        });
+
+        // Call onComplete after 300ms
+        this.scene.time.delayedCall(300, () => {
+            onComplete();
+        });
+    }
 }
