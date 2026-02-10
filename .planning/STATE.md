@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Solving math puzzles by physically transforming -- combining blocks to add, splitting to subtract -- so the player *does* math rather than answering questions about it.
-**Current focus:** Phase 4 in progress -- puzzle gates, data-driven levels, progression system.
+**Current focus:** All phases complete. Game is feature-complete for v1.0 milestone.
 
 ## Current Position
 
 Phase: 4 of 4 (Puzzles + Progression)
-Plan: 1 of 2 in current phase -- COMPLETE
-Status: Plan 04-01 complete, Plan 04-02 next
-Last activity: 2026-02-10 -- Completed Plan 04-01 (puzzle gates, data-driven levels, level completion flow)
+Plan: 2 of 2 in current phase -- COMPLETE
+Status: Phase 04 complete. All phases complete. Game feature-complete for v1.0.
+Last activity: 2026-02-10 -- Completed Plan 04-02 (save, audio, levels 3-5, 13 playtest fixes)
 
-Progress: [########½.] 87%
+Progress: [##########] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: ~12min
-- Total execution time: ~1h 12min
+- Total plans completed: 7
+- Average duration: ~11min
+- Total execution time: ~1h 19min
 
 **By Phase:**
 
@@ -30,11 +30,11 @@ Progress: [########½.] 87%
 | 01-foundation-movement | 2/2 | 7min | 3.5min |
 | 02-core-mechanics | 2/2 | ~46min | ~23min |
 | 03-characters-story | 1/1 | 7min | 7min |
-| 04-puzzles-progression | 1/2 | 5min | 5min |
+| 04-puzzles-progression | 2/2 | ~12min | ~6min |
 
 **Recent Trend:**
-- Last 5 plans: 02-01 (1min), 02-02 (~45min), 03-01 (7min), 04-01 (5min)
-- Phase 4 Plan 1 executed cleanly with zero deviations
+- Last 5 plans: 02-02 (~45min), 03-01 (7min), 04-01 (5min), 04-02 (~7min)
+- Phase 4 complete. All plans complete.
 
 *Updated after each plan completion*
 
@@ -67,6 +67,12 @@ Recent decisions affecting current work:
 - Reset button removed -- undo alone is sufficient for a child
 - HUD has exactly 3 buttons: split, home, undo
 - Rainbow 7 with per-block colors, color 5 adjusted to cyan (0x00aaff)
+- Web Audio lookahead scheduling eliminates music loop gaps (pre-schedule next iteration 2s ahead)
+- Two melodies: upbeat for gameplay, calmer whimsical for hub/cutscene
+- Gates 500px tall with full-height physics to prevent jumping over
+- Conditional platforms always visible (ghostly alpha 0.35 hint when wrong number)
+- Level 3 redesigned: gate(6)->split->platform(3)->combine->gate(7) to force every obstacle to require action
+- All levels doubled in length for longer gameplay sessions
 - One-way raised platforms: jump through from below, collide only from top
 - Smart click-to-move: auto-jump only for clicks above raised platforms or when walking off gap edges
 - Data-driven NPCPersonality system rather than behavior in NPCBlock entity
@@ -90,5 +96,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Completed 04-01-PLAN.md
-Resume file: .planning/phases/04-puzzles-progression/04-01-SUMMARY.md
+Stopped at: Completed 04-02-PLAN.md (all phases complete)
+Resume file: .planning/phases/04-puzzles-progression/04-02-SUMMARY.md
