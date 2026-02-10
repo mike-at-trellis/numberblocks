@@ -4,7 +4,7 @@ import { SplitChooser } from './SplitChooser';
 
 /**
  * Parallel overlay scene for HUD elements.
- * Displays current number, undo/reset/home buttons, and hosts the SplitChooser.
+ * Displays current number, undo/reset/home/split buttons, and hosts the SplitChooser.
  * Launched alongside GameScene -- runs on top as a UI layer.
  */
 export class HUDScene extends Phaser.Scene {
@@ -12,7 +12,9 @@ export class HUDScene extends Phaser.Scene {
     private undoButton!: Phaser.GameObjects.Image;
     private resetButton!: Phaser.GameObjects.Image;
     private homeButton!: Phaser.GameObjects.Image;
+    private splitButton!: Phaser.GameObjects.Image;
     private splitChooser!: SplitChooser;
+    private currentPlayerNumber: number = 3;
 
     // Store bound listener references for cleanup
     private onPlayerNumberChanged!: (data: { number: number }) => void;
@@ -43,8 +45,11 @@ export class HUDScene extends Phaser.Scene {
         const screenW = this.scale.width;
         const screenH = this.scale.height;
 
-        // Undo button -- 80px from right edge, 50px from bottom
-        this.undoButton = this.add.image(screenW - 80, screenH - 50, 'icon-undo');
+        // Button layout: split (leftmost), home, reset, undo (rightmost)
+        // Positioned from right to left with 60px spacing between centers
+
+        // Undo button -- 60px from right edge, 50px from bottom
+        this.undoButton = this.add.image(screenW - 60, screenH - 50, 'icon-undo');
         this.undoButton.setDisplaySize(60, 60);
         this.undoButton.setInteractive({ useHandCursor: true });
         this.undoButton.setAlpha(0.5); // dimmed initially (no actions to undo)
@@ -58,8 +63,8 @@ export class HUDScene extends Phaser.Scene {
             EventBus.emit('undo-requested');
         });
 
-        // Reset button -- next to undo, 140px from right edge
-        this.resetButton = this.add.image(screenW - 140, screenH - 50, 'icon-reset');
+        // Reset button -- next to undo
+        this.resetButton = this.add.image(screenW - 130, screenH - 50, 'icon-reset');
         this.resetButton.setDisplaySize(60, 60);
         this.resetButton.setInteractive({ useHandCursor: true });
         this.resetButton.on('pointerover', () => {
@@ -72,7 +77,7 @@ export class HUDScene extends Phaser.Scene {
             EventBus.emit('reset-requested');
         });
 
-        // Home button -- next to reset, 200px from right edge
+        // Home button -- next to reset
         this.homeButton = this.add.image(screenW - 200, screenH - 50, 'icon-home');
         this.homeButton.setDisplaySize(60, 60);
         this.homeButton.setInteractive({ useHandCursor: true });
@@ -83,9 +88,27 @@ export class HUDScene extends Phaser.Scene {
             this.homeButton.setDisplaySize(60, 60);
         });
         this.homeButton.on('pointerdown', () => {
-            this.scene.stop('HUDScene');
-            this.scene.stop('GameScene');
-            this.scene.start('StartScene');
+            // Use the global scene manager to avoid issues with stopping scenes mid-handler
+            this.game.scene.stop('GameScene');
+            this.game.scene.stop('HUDScene');
+            this.game.scene.start('StartScene');
+        });
+
+        // Split button -- next to home (leftmost)
+        this.splitButton = this.add.image(screenW - 270, screenH - 50, 'icon-split');
+        this.splitButton.setDisplaySize(60, 60);
+        this.splitButton.setInteractive({ useHandCursor: true });
+        this.updateSplitButtonState();
+        this.splitButton.on('pointerover', () => {
+            this.splitButton.setScale(this.splitButton.scaleX * 1.1, this.splitButton.scaleY * 1.1);
+        });
+        this.splitButton.on('pointerout', () => {
+            this.splitButton.setDisplaySize(60, 60);
+        });
+        this.splitButton.on('pointerdown', () => {
+            if (this.currentPlayerNumber > 1) {
+                EventBus.emit('split-requested');
+            }
         });
 
         // --- Split chooser ---
@@ -93,7 +116,9 @@ export class HUDScene extends Phaser.Scene {
 
         // --- EventBus listeners ---
         this.onPlayerNumberChanged = (data: { number: number }) => {
+            this.currentPlayerNumber = data.number;
             this.numberDisplay.setText(String(data.number));
+            this.updateSplitButtonState();
         };
 
         this.onUndoStateChanged = (data: { canUndo: boolean }) => {
@@ -107,8 +132,11 @@ export class HUDScene extends Phaser.Scene {
             this.splitChooser.show(
                 data.currentNumber,
                 data.options,
-                (pair: [number, number]) => {
-                    EventBus.emit('split-chosen', { parts: pair });
+                (pair: [number, number], keepIndex: number) => {
+                    // keepIndex: 0 means keep first, 1 means keep second
+                    const keepNumber = pair[keepIndex];
+                    const spawnNumber = pair[1 - keepIndex];
+                    EventBus.emit('split-chosen', { parts: [keepNumber, spawnNumber] });
                 }
             );
         };
@@ -124,6 +152,16 @@ export class HUDScene extends Phaser.Scene {
             EventBus.off('show-split-chooser', this.onShowSplitChooser);
             this.splitChooser.hide();
         });
+    }
+
+    /**
+     * Update split button appearance based on current player number.
+     * Dimmed when player is 1 (can't split).
+     */
+    private updateSplitButtonState(): void {
+        if (this.splitButton) {
+            this.splitButton.setAlpha(this.currentPlayerNumber > 1 ? 1 : 0.35);
+        }
     }
 
     /**
@@ -149,27 +187,18 @@ export class HUDScene extends Phaser.Scene {
             gfx.destroy();
         }
 
-        // --- Reset icon: two circular arrows ---
+        // --- Reset icon: double arrow (rewind/replay style) ---
         if (!this.textures.exists('icon-reset')) {
             const gfx = this.add.graphics();
 
-            // First arc (top-right)
-            gfx.lineStyle(3, 0xffffff, 1);
-            gfx.beginPath();
-            gfx.arc(20, 20, 12, Phaser.Math.DegToRad(-90), Phaser.Math.DegToRad(90), false);
-            gfx.strokePath();
-
-            // First arrowhead
+            // Two leftward-pointing triangles (like a rewind/reset symbol)
             gfx.fillStyle(0xffffff, 1);
-            gfx.fillTriangle(14, 5, 22, 8, 18, 15);
-
-            // Second arc (bottom-left)
-            gfx.beginPath();
-            gfx.arc(20, 20, 12, Phaser.Math.DegToRad(90), Phaser.Math.DegToRad(270), false);
-            gfx.strokePath();
-
-            // Second arrowhead
-            gfx.fillTriangle(26, 35, 18, 32, 22, 25);
+            // First triangle (left)
+            gfx.fillTriangle(4, 20, 18, 8, 18, 32);
+            // Second triangle (right)
+            gfx.fillTriangle(18, 20, 32, 8, 32, 32);
+            // Small vertical bar at the far left
+            gfx.fillRect(2, 10, 3, 20);
 
             gfx.generateTexture('icon-reset', 40, 40);
             gfx.destroy();
@@ -191,6 +220,28 @@ export class HUDScene extends Phaser.Scene {
             gfx.fillRect(16, 24, 8, 12);
 
             gfx.generateTexture('icon-home', 40, 40);
+            gfx.destroy();
+        }
+
+        // --- Split icon: scissors / split-apart ---
+        if (!this.textures.exists('icon-split')) {
+            const gfx = this.add.graphics();
+
+            gfx.lineStyle(3, 0xffffff, 1);
+
+            // Left block outline
+            gfx.strokeRect(3, 8, 14, 24);
+            // Right block outline
+            gfx.strokeRect(23, 8, 14, 24);
+
+            // Arrows pointing outward from center
+            gfx.fillStyle(0xffffff, 1);
+            // Left arrow (pointing left from center)
+            gfx.fillTriangle(17, 20, 22, 15, 22, 25);
+            // Right arrow (pointing right from center)
+            gfx.fillTriangle(23, 20, 18, 15, 18, 25);
+
+            gfx.generateTexture('icon-split', 40, 40);
             gfx.destroy();
         }
     }

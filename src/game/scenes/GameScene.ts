@@ -31,6 +31,7 @@ export class GameScene extends Phaser.Scene {
     private onSplitRequested!: () => void;
     private onSplitChosen!: (data: { parts: [number, number] }) => void;
     private onSplitCancelled!: () => void;
+    private onSplitBackToStep1!: () => void;
     private onUndoRequested!: () => void;
     private onResetRequested!: () => void;
 
@@ -178,12 +179,14 @@ export class GameScene extends Phaser.Scene {
         this.onSplitRequested = () => this.handleSplitRequest();
         this.onSplitChosen = (data: { parts: [number, number] }) => this.handleSplitChosen(data.parts);
         this.onSplitCancelled = () => this.stateMachine.transition('IDLE');
+        this.onSplitBackToStep1 = () => this.handleSplitBackToStep1();
         this.onUndoRequested = () => this.handleUndo();
         this.onResetRequested = () => this.handleReset();
 
         EventBus.on('split-requested', this.onSplitRequested);
         EventBus.on('split-chosen', this.onSplitChosen);
         EventBus.on('split-cancelled', this.onSplitCancelled);
+        EventBus.on('split-back-to-step1', this.onSplitBackToStep1);
         EventBus.on('undo-requested', this.onUndoRequested);
         EventBus.on('reset-requested', this.onResetRequested);
 
@@ -197,6 +200,7 @@ export class GameScene extends Phaser.Scene {
             EventBus.off('split-requested', this.onSplitRequested);
             EventBus.off('split-chosen', this.onSplitChosen);
             EventBus.off('split-cancelled', this.onSplitCancelled);
+            EventBus.off('split-back-to-step1', this.onSplitBackToStep1);
             EventBus.off('undo-requested', this.onUndoRequested);
             EventBus.off('reset-requested', this.onResetRequested);
             this.scene.stop('HUDScene');
@@ -360,6 +364,21 @@ export class GameScene extends Phaser.Scene {
         if (this.player.getNumber() < 2) return;
 
         this.stateMachine.transition('CHOOSING_SPLIT');
+
+        const options = this.numberManager.getDecompositions(this.player.getNumber(), 3);
+
+        EventBus.emit('show-split-chooser', {
+            currentNumber: this.player.getNumber(),
+            options,
+        });
+    }
+
+    /**
+     * Re-show the split chooser (Step 1) when the user clicks "Back" from Step 2.
+     * The state machine is still in CHOOSING_SPLIT, so we just re-emit the options.
+     */
+    private handleSplitBackToStep1(): void {
+        if (this.stateMachine.current !== 'CHOOSING_SPLIT') return;
 
         const options = this.numberManager.getDecompositions(this.player.getNumber(), 3);
 
