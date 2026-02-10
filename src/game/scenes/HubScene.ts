@@ -130,7 +130,7 @@ export class HubScene extends Phaser.Scene {
                             this.scene.start('CutsceneScene', {
                                 panels: level.introPanels,
                                 nextScene: 'GameScene',
-                                nextSceneData: { levelId: level.id },
+                                nextSceneData: { levelId: level.id, completedLevels },
                             });
                         }
                     );
@@ -169,7 +169,7 @@ export class HubScene extends Phaser.Scene {
                             this.scene.start('CutsceneScene', {
                                 panels: level.introPanels,
                                 nextScene: 'GameScene',
-                                nextSceneData: { levelId: level.id },
+                                nextSceneData: { levelId: level.id, completedLevels },
                             });
                         }
                     );

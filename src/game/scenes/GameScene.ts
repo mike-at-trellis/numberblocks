@@ -11,11 +11,13 @@ import { ActionStack } from '../managers/ActionStack';
 import { VFXSystem } from '../rendering/VFXSystem';
 import { NPCPersonality } from '../systems/NPCPersonality';
 import { CelebrationSystem } from '../systems/CelebrationSystem';
+import { PuzzleManager } from '../managers/PuzzleManager';
+import { NumberGate } from '../entities/NumberGate';
+import { ConditionalPlatform } from '../entities/ConditionalPlatform';
+import { LEVEL_DATA, LevelData } from '../data/levels';
 import { EventBus } from '../EventBus';
 
-const WORLD_WIDTH = 3200;
 const WORLD_HEIGHT = 768;
-const GROUND_Y = 700;
 
 export class GameScene extends Phaser.Scene {
     private player!: PlayerBlock;
@@ -29,10 +31,15 @@ export class GameScene extends Phaser.Scene {
     private personality!: NPCPersonality;
     private celebration!: CelebrationSystem;
     private npcGroup!: Phaser.Physics.Arcade.Group;
-    /** Current level ID (stored for Phase 4 level-specific loading) */
+    private puzzleManager!: PuzzleManager;
+    private gates: NumberGate[] = [];
+    private conditionalPlatforms: ConditionalPlatform[] = [];
+    /** Current level ID */
     public levelId: number = 1;
-    private jumpTarget: NPCBlock | null = null; // NPC we're jumping toward for combine
-    private pendingCombineTarget: NPCBlock | null = null; // NPC we're walking toward before jumping
+    /** Completed levels passed through from HubScene */
+    public completedLevels: number[] = [];
+    private jumpTarget: NPCBlock | null = null;
+    private pendingCombineTarget: NPCBlock | null = null;
 
     // Bound EventBus listener references for cleanup
     private onSplitRequested!: () => void;
@@ -46,8 +53,9 @@ export class GameScene extends Phaser.Scene {
         super({ key: 'GameScene' });
     }
 
-    init(data?: { levelId?: number }): void {
+    init(data?: { levelId?: number; completedLevels?: number[] }): void {
         this.levelId = data?.levelId ?? 1;
+        this.completedLevels = data?.completedLevels ?? [];
         // Reset per-scene state on every start/restart (research Pitfall 4)
         this.player = undefined!;
         this.inputHandler = undefined!;
@@ -60,81 +68,114 @@ export class GameScene extends Phaser.Scene {
         this.personality = undefined!;
         this.celebration = undefined!;
         this.npcGroup = undefined!;
+        this.puzzleManager = undefined!;
+        this.gates = [];
+        this.conditionalPlatforms = [];
         this.jumpTarget = null;
         this.pendingCombineTarget = null;
         this.wasPlayerAirborne = false;
     }
 
     create(): void {
+        // Load level data
+        const levelData: LevelData = LEVEL_DATA[this.levelId] ?? LEVEL_DATA[1];
+        const GROUND_Y = levelData.groundY;
+        const worldWidth = levelData.worldWidth;
+
         // Fade in from black on scene start
         this.cameras.main.fadeIn(300);
 
         // Generate/cache all Numberblock textures (idempotent)
         generateAllTextures(this);
 
-        // Physics world bounds — disable bottom so player can fall and respawn
-        this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+        // Physics world bounds -- disable bottom so player can fall and respawn
+        this.physics.world.setBounds(0, 0, worldWidth, WORLD_HEIGHT);
         this.physics.world.setBoundsCollision(true, true, true, false);
 
         // --- Background decorations (behind everything) ---
-        createBackground(this, WORLD_WIDTH, WORLD_HEIGHT);
+        createBackground(this, worldWidth, WORLD_HEIGHT);
 
         // --- Platforms ---
         this.platforms = this.physics.add.staticGroup();
 
-        // Ground: two sections with a gap for the player to fall through
+        // Build ground from level data
         const groundHeight = WORLD_HEIGHT - GROUND_Y;
-        const GAP_X = 2100;
-        const GAP_W = 120;
+        const gaps = levelData.groundGaps ?? [];
 
-        // Left ground section
-        const leftW = GAP_X - GAP_W / 2;
-        const leftGround = this.add.rectangle(
-            leftW / 2, GROUND_Y + groundHeight / 2,
-            leftW, groundHeight, 0x55aa55
-        );
-        this.physics.add.existing(leftGround, true);
-        this.platforms.add(leftGround);
-        this.add.rectangle(leftW / 2, GROUND_Y, leftW, 3, 0x449944).setDepth(0);
+        if (gaps.length === 0) {
+            // Full-width ground, no gaps
+            const ground = this.add.rectangle(
+                worldWidth / 2, GROUND_Y + groundHeight / 2,
+                worldWidth, groundHeight, 0x55aa55
+            );
+            this.physics.add.existing(ground, true);
+            this.platforms.add(ground);
+            this.add.rectangle(worldWidth / 2, GROUND_Y, worldWidth, 3, 0x449944).setDepth(0);
+        } else {
+            // Build ground sections around gaps
+            // Sort gaps by x position
+            const sortedGaps = [...gaps].sort((a, b) => a.x - b.x);
 
-        // Right ground section
-        const rightStart = GAP_X + GAP_W / 2;
-        const rightW = WORLD_WIDTH - rightStart;
-        const rightGround = this.add.rectangle(
-            rightStart + rightW / 2, GROUND_Y + groundHeight / 2,
-            rightW, groundHeight, 0x55aa55
-        );
-        this.physics.add.existing(rightGround, true);
-        this.platforms.add(rightGround);
-        this.add.rectangle(rightStart + rightW / 2, GROUND_Y, rightW, 3, 0x449944).setDepth(0);
+            let sectionStart = 0;
+            for (const gap of sortedGaps) {
+                const gapLeft = gap.x - gap.width / 2;
+                const gapRight = gap.x + gap.width / 2;
 
-        // Raised platforms -- easily jumpable heights (48-64px above ground)
-        const platformConfigs = [
-            { x: 600,  w: 200, h: 52 },
-            { x: 1200, w: 150, h: 48 },
-            { x: 1800, w: 250, h: 60 },
-            { x: 2600, w: 200, h: 56 },
-        ];
+                if (gapLeft > sectionStart) {
+                    const sectionW = gapLeft - sectionStart;
+                    const sectionCX = sectionStart + sectionW / 2;
+                    const section = this.add.rectangle(
+                        sectionCX, GROUND_Y + groundHeight / 2,
+                        sectionW, groundHeight, 0x55aa55
+                    );
+                    this.physics.add.existing(section, true);
+                    this.platforms.add(section);
+                    this.add.rectangle(sectionCX, GROUND_Y, sectionW, 3, 0x449944).setDepth(0);
+                }
+                sectionStart = gapRight;
+            }
 
-        for (const cfg of platformConfigs) {
-            const platY = GROUND_Y - cfg.h;
-            const plat = this.add.rectangle(cfg.x, platY + 10, cfg.w, 20, 0x66bb66);
+            // Final section after last gap
+            if (sectionStart < worldWidth) {
+                const sectionW = worldWidth - sectionStart;
+                const sectionCX = sectionStart + sectionW / 2;
+                const section = this.add.rectangle(
+                    sectionCX, GROUND_Y + groundHeight / 2,
+                    sectionW, groundHeight, 0x55aa55
+                );
+                this.physics.add.existing(section, true);
+                this.platforms.add(section);
+                this.add.rectangle(sectionCX, GROUND_Y, sectionW, 3, 0x449944).setDepth(0);
+            }
+        }
+
+        // Raised platforms from level data
+        for (const pDef of levelData.platforms) {
+            const plat = this.add.rectangle(pDef.x, pDef.y + 10, pDef.width, 20, 0x66bb66);
             this.physics.add.existing(plat, true);
             this.platforms.add(plat);
 
-            // One-way platform: only collide from the top (player can jump through from below)
+            // One-way platform: only collide from top
             const platBody = plat.body as Phaser.Physics.Arcade.StaticBody;
-            platBody.checkCollision.down = false;
-            platBody.checkCollision.left = false;
-            platBody.checkCollision.right = false;
+            if (pDef.oneWay !== false) {
+                platBody.checkCollision.down = false;
+                platBody.checkCollision.left = false;
+                platBody.checkCollision.right = false;
+            }
 
-            // Dark top edge on each platform
-            this.add.rectangle(cfg.x, platY, cfg.w, 3, 0x449944).setDepth(0);
+            // Dark top edge
+            this.add.rectangle(pDef.x, pDef.y, pDef.width, 3, 0x449944).setDepth(0);
         }
 
         // --- Player ---
-        this.player = new PlayerBlock(this, 100, GROUND_Y);
+        this.player = new PlayerBlock(this, levelData.playerStart.x, GROUND_Y);
         this.player.setDepth(10);
+
+        // Set starting number if not the default (3)
+        if (levelData.playerStart.n !== 3) {
+            this.player.setNumber(levelData.playerStart.n);
+        }
+
         this.physics.add.collider(this.player, this.platforms);
 
         // --- Core systems ---
@@ -158,28 +199,21 @@ export class GameScene extends Phaser.Scene {
         this.respawnSystem = new RespawnSystem(this.player, WORLD_HEIGHT, this.inputHandler);
 
         // --- Camera ---
-        this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+        this.cameras.main.setBounds(0, 0, worldWidth, WORLD_HEIGHT);
         this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
         this.cameras.main.setDeadzone(200, 100);
 
-        // --- NPC Numberblocks (physics-enabled for combine) ---
-        const npcDefinitions = [
-            { n: 1, x: 400 },
-            { n: 2, x: 900 },
-            { n: 4, x: 1500 },
-            { n: 5, x: 2200 },
-        ];
-
+        // --- NPC Numberblocks from level data ---
         this.npcGroup = this.physics.add.group();
 
-        for (const npc of npcDefinitions) {
-            const npcBlock = new NPCBlock(this, npc.x, GROUND_Y, npc.n);
+        for (const npcDef of levelData.npcs) {
+            const npcBlock = new NPCBlock(this, npcDef.x, GROUND_Y, npcDef.n);
             npcBlock.setDepth(5);
             this.npcGroup.add(npcBlock);
             this.personality.register(npcBlock);
         }
 
-        // NPC colliders (no overlap -- combine is now triggered by landing on top)
+        // NPC colliders
         this.physics.add.collider(this.npcGroup, this.platforms);
 
         // Click-on-NPC to jump and combine
@@ -189,10 +223,57 @@ export class GameScene extends Phaser.Scene {
             }
         });
 
+        // --- NumberGates and ConditionalPlatforms from level data ---
+        this.gates = [];
+        this.conditionalPlatforms = [];
+
+        for (let i = 0; i < levelData.gates.length; i++) {
+            const gateDef = levelData.gates[i];
+
+            if (gateDef.type === 'conditional-platform') {
+                // Create ConditionalPlatform
+                const platY = gateDef.platformY ?? (GROUND_Y - 80);
+                const cp = new ConditionalPlatform(
+                    this,
+                    gateDef.x,
+                    platY,
+                    gateDef.width ?? 200,
+                    gateDef.requiredNumber,
+                    i
+                );
+                this.conditionalPlatforms.push(cp);
+
+                // Collider between player and conditional platform
+                this.physics.add.collider(this.player, cp);
+            } else {
+                // Create NumberGate (doorway or square)
+                const gate = new NumberGate(this, gateDef.x, GROUND_Y, gateDef, i);
+                this.gates.push(gate);
+
+                // Collider between player and gate physics rect
+                const physRect = gate.getPhysRect();
+                this.physics.add.collider(this.player, physRect, () => {
+                    gate.onPlayerCollide(this.player);
+                });
+            }
+        }
+
+        // --- PuzzleManager ---
+        this.puzzleManager = new PuzzleManager(
+            this,
+            this.player,
+            levelData,
+            this.celebration,
+            this.stateMachine,
+            this.npcGroup,
+            this.conditionalPlatforms,
+            this.completedLevels
+        );
+
         // Snapshot initial state for undo/reset
         this.actionStack.setInitialState(
-            this.player.getNumber(),
-            npcDefinitions.map(npc => ({ n: npc.n, x: npc.x, y: GROUND_Y }))
+            levelData.playerStart.n,
+            levelData.npcs.map(npc => ({ n: npc.n, x: npc.x, y: GROUND_Y }))
         );
 
         // --- Launch HUD overlay scene ---
@@ -201,12 +282,12 @@ export class GameScene extends Phaser.Scene {
         // Emit initial player number for HUD
         EventBus.emit('player-number-changed', { number: this.player.getNumber() });
 
-        // --- EventBus listeners for split / undo / reset ---
+        // --- EventBus listeners for split / undo ---
         this.onSplitRequested = () => this.handleSplitRequest();
-        this.onSplitChosen = (data: { parts: [number, number] }) => this.handleSplitChosen(data.parts);
+        this.onSplitChosen = (data: { parts: [number, number] }) => this.handleSplitChosen(data.parts, GROUND_Y);
         this.onSplitCancelled = () => this.stateMachine.transition('IDLE');
         this.onSplitBackToStep1 = () => this.handleSplitBackToStep1();
-        this.onUndoRequested = () => this.handleUndo();
+        this.onUndoRequested = () => this.handleUndo(GROUND_Y);
 
         EventBus.on('split-requested', this.onSplitRequested);
         EventBus.on('split-chosen', this.onSplitChosen);
@@ -214,8 +295,8 @@ export class GameScene extends Phaser.Scene {
         EventBus.on('split-back-to-step1', this.onSplitBackToStep1);
         EventBus.on('undo-requested', this.onUndoRequested);
 
-        // --- Celebration trigger (EventBus + debug key) ---
-        this.onCelebrationTriggered = () => this.handleCelebration();
+        // --- Celebration trigger (debug key) ---
+        this.onCelebrationTriggered = () => this.handleCelebration(GROUND_Y);
         EventBus.on('trigger-celebration', this.onCelebrationTriggered);
 
         const celebKey = this.input.keyboard!.addKey('C');
@@ -231,6 +312,20 @@ export class GameScene extends Phaser.Scene {
             if (this.inputHandler) {
                 this.inputHandler.destroy();
             }
+            if (this.puzzleManager) {
+                this.puzzleManager.destroy();
+            }
+            // Destroy gates
+            for (const gate of this.gates) {
+                gate.destroy();
+            }
+            this.gates = [];
+            // Destroy conditional platforms
+            for (const cp of this.conditionalPlatforms) {
+                cp.destroy();
+            }
+            this.conditionalPlatforms = [];
+
             this.input.off('gameobjectdown');
             this.jumpTarget = null;
             this.pendingCombineTarget = null;
@@ -308,7 +403,7 @@ export class GameScene extends Phaser.Scene {
         EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
     }
 
-    private static readonly JUMP_RANGE = 120; // px — close enough to start jump arc
+    private static readonly JUMP_RANGE = 120; // px -- close enough to start jump arc
 
     /**
      * Handle clicking on an NPC: walk toward it first, then jump/arc to combine.
@@ -336,10 +431,10 @@ export class GameScene extends Phaser.Scene {
         const absDx = Math.abs(npc.x - this.player.x);
 
         if (absDx <= GameScene.JUMP_RANGE) {
-            // Already close — jump immediately
+            // Already close -- jump immediately
             this.launchCombineJump(npc);
         } else {
-            // Far away — walk toward NPC first, jump when close
+            // Far away -- walk toward NPC first, jump when close
             this.pendingCombineTarget = npc;
             this.inputHandler.setTarget(npc.x, npc.y);
         }
@@ -364,7 +459,7 @@ export class GameScene extends Phaser.Scene {
         body.setVelocityX(dx > 0 ? 280 : -280);
         this.player.setFlipX(dx < 0);
 
-        // Jump upward — higher arc for farther targets, minimum for close ones
+        // Jump upward -- higher arc for farther targets, minimum for close ones
         const jumpVel = Math.min(550, Math.max(400, 400 + absDx * 0.15));
         body.setVelocityY(-jumpVel);
     }
@@ -372,7 +467,6 @@ export class GameScene extends Phaser.Scene {
     /**
      * Check if the player just landed from a jump near any NPC.
      * Combine triggers when: player was airborne, just landed, and is within proximity of an NPC.
-     * This means any jump that lands near an NPC triggers combine — no need to land ON TOP.
      */
     private wasPlayerAirborne: boolean = false;
 
@@ -390,7 +484,7 @@ export class GameScene extends Phaser.Scene {
         this.wasPlayerAirborne = false;
 
         // Check proximity to any NPC
-        const COMBINE_RANGE = 70; // pixels — generous range for a child
+        const COMBINE_RANGE = 70; // pixels -- generous range for a child
         const npcs = this.npcGroup.getChildren() as NPCBlock[];
         let closest: NPCBlock | null = null;
         let closestDist = Infinity;
@@ -428,7 +522,6 @@ export class GameScene extends Phaser.Scene {
 
     /**
      * Re-show the split chooser (Step 1) when the user clicks "Back" from Step 2.
-     * The state machine is still in CHOOSING_SPLIT, so we just re-emit the options.
      */
     private handleSplitBackToStep1(): void {
         if (this.stateMachine.current !== 'CHOOSING_SPLIT') return;
@@ -441,7 +534,7 @@ export class GameScene extends Phaser.Scene {
         });
     }
 
-    private handleSplitChosen(parts: [number, number]): void {
+    private handleSplitChosen(parts: [number, number], groundY: number): void {
         if (!this.stateMachine.transition('SPLITTING')) return;
 
         const [keepNumber, spawnNumber] = parts;
@@ -454,14 +547,14 @@ export class GameScene extends Phaser.Scene {
             playerAfter: keepNumber,
             npcNumber: spawnNumber,
             npcX: spawnX,
-            npcY: GROUND_Y,
+            npcY: groundY,
         });
 
         // Update player to the kept number
         this.player.setNumber(keepNumber);
 
         // Spawn NPC with the other number
-        const npcBlock = new NPCBlock(this, spawnX, GROUND_Y, spawnNumber);
+        const npcBlock = new NPCBlock(this, spawnX, groundY, spawnNumber);
         npcBlock.setDepth(5);
         this.npcGroup.add(npcBlock);
         this.physics.add.collider(npcBlock, this.platforms);
@@ -476,7 +569,7 @@ export class GameScene extends Phaser.Scene {
         EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
     }
 
-    private handleUndo(): void {
+    private handleUndo(_groundY: number): void {
         // Guard: can't undo if nothing to undo or during animations
         if (!this.actionStack.canUndo || this.stateMachine.isLocked) return;
 
@@ -510,7 +603,7 @@ export class GameScene extends Phaser.Scene {
         EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
     }
 
-    private handleCelebration(): void {
+    private handleCelebration(groundY: number): void {
         if (!this.stateMachine.canTransition('CELEBRATING')) return;
         this.stateMachine.transition('CELEBRATING');
 
@@ -520,7 +613,7 @@ export class GameScene extends Phaser.Scene {
                 player: this.player,
                 revealNumber: 4,
                 revealX: this.player.x + 150,
-                revealY: GROUND_Y,
+                revealY: groundY,
             },
             () => {
                 this.stateMachine.transition('IDLE');
@@ -540,6 +633,11 @@ export class GameScene extends Phaser.Scene {
         }
         if (this.personality) {
             this.personality.update();
+        }
+
+        // Check puzzle goal
+        if (this.puzzleManager && this.player) {
+            this.puzzleManager.checkGoalReached(this.player.x);
         }
 
         // Check if player has walked close enough to pending NPC combine target
@@ -567,17 +665,15 @@ export class GameScene extends Phaser.Scene {
                 body.setVelocityX(0);
             }
 
-            // If player landed — checkLandingCombine will handle combining if in range
+            // If player landed -- checkLandingCombine will handle combining if in range
             if (body.onFloor() && body.velocity.y >= 0) {
                 this.jumpTarget = null;
-                // Don't transition to IDLE here — checkLandingCombine will handle it
-                // If not in combine range, it won't trigger and we fall through to IDLE below
                 if (this.stateMachine.current === 'JUMPING_TO_COMBINE') {
                     this.stateMachine.transition('IDLE');
                 }
             }
         } else if (this.jumpTarget && !this.jumpTarget.active) {
-            // NPC was destroyed (e.g., by reset) during jump
+            // NPC was destroyed during jump
             this.jumpTarget = null;
             if (this.stateMachine.current === 'JUMPING_TO_COMBINE') {
                 this.stateMachine.transition('IDLE');
