@@ -9,24 +9,47 @@ function isSquare(n: number): boolean {
     return [1, 4, 9, 16].includes(n);
 }
 
+/** Lighten a hex color by mixing with white */
+function lightenColor(color: number, amount: number): number {
+    const r = (color >> 16) & 0xff;
+    const g = (color >> 8) & 0xff;
+    const b = color & 0xff;
+    const lr = Math.min(255, Math.floor(r + (255 - r) * amount));
+    const lg = Math.min(255, Math.floor(g + (255 - g) * amount));
+    const lb = Math.min(255, Math.floor(b + (255 - b) * amount));
+    return (lr << 16) | (lg << 8) | lb;
+}
+
+/** Darken a hex color */
+function darkenColor(color: number, amount: number): number {
+    const r = (color >> 16) & 0xff;
+    const g = (color >> 8) & 0xff;
+    const b = color & 0xff;
+    return (Math.floor(r * (1 - amount)) << 16) |
+           (Math.floor(g * (1 - amount)) << 8) |
+           Math.floor(b * (1 - amount));
+}
+
 /**
  * Doorway barrier entity that blocks the player when they are the wrong number.
  * For 'doorway' type: player must be exactly the required number.
  * For 'square' type: player must be any square number (1, 4, 9, 16).
  *
- * Gates are tall (500px) to prevent jumping over.
- * Visuals are colorful and child-friendly, using the Numberblock color palette.
+ * Visual design: colorful candy-stripe barrier with a big number badge.
+ * Visible portion is ~150px tall near ground level.
+ * Invisible physics body extends 500px total to prevent jumping over.
  */
 export class NumberGate extends Phaser.GameObjects.Container {
-    private gateFrame: Phaser.GameObjects.Rectangle;
-    private gateBody: Phaser.Physics.Arcade.StaticBody | null = null;
+    private badgeGfx: Phaser.GameObjects.Graphics;
     private numberText: Phaser.GameObjects.Text;
+    private gateBody: Phaser.Physics.Arcade.StaticBody | null = null;
     private gateType: 'doorway' | 'square';
     private requiredNumber: number;
     private gateIndex: number;
     public solved: boolean = false;
     private lastRejectTime: number = 0;
     private static readonly REJECT_COOLDOWN = 1000;
+    private baseColor: number;
 
     constructor(
         scene: Phaser.Scene,
@@ -42,111 +65,87 @@ export class NumberGate extends Phaser.GameObjects.Container {
         this.gateIndex = gateIndex;
 
         const gateWidth = config.width ?? 60;
-        const gateHeight = 500; // Tall enough to prevent jumping over
+        const visibleHeight = 150;
 
         // Use the Numberblock color for this number as the primary gate color
-        const gateColor = getColor(this.requiredNumber);
-        // Darker shade for the border
-        const r = (gateColor >> 16) & 0xff;
-        const g = (gateColor >> 8) & 0xff;
-        const b = gateColor & 0xff;
-        const darkColor = ((Math.floor(r * 0.5)) << 16) | ((Math.floor(g * 0.5)) << 8) | Math.floor(b * 0.5);
+        this.baseColor = getColor(this.requiredNumber);
+        const lightColor = lightenColor(this.baseColor, 0.5);
+        const darkBorder = darkenColor(this.baseColor, 0.5);
 
-        // Gate frame -- colorful with the number's Numberblock color
-        this.gateFrame = scene.add.rectangle(0, -gateHeight / 2, gateWidth, gateHeight, gateColor);
-        this.gateFrame.setStrokeStyle(4, darkColor);
-        this.add(this.gateFrame);
+        // --- Candy-stripe barrier (y=0 is ground, negative y goes up) ---
+        const stripeGfx = scene.add.graphics();
 
-        // Decorative archway at the top of the visible portion
-        const archY = -gateHeight + 450; // near player-visible height
-        const archGfx = scene.add.graphics();
+        // Dark border around the barrier
+        stripeGfx.lineStyle(2, darkBorder, 1);
+        stripeGfx.strokeRect(-gateWidth / 2, -visibleHeight, gateWidth, visibleHeight);
 
-        if (this.gateType === 'doorway') {
-            // Colorful archway shape -- rounded top with stripes
-            archGfx.fillStyle(gateColor, 0.7);
-            // Left column highlight
-            archGfx.fillRoundedRect(-gateWidth / 2 - 8, archY - 20, 10, 140, 4);
-            // Right column highlight
-            archGfx.fillRoundedRect(gateWidth / 2 - 2, archY - 20, 10, 140, 4);
-            // Arch top - semicircle
-            archGfx.fillStyle(darkColor, 0.6);
-            archGfx.beginPath();
-            archGfx.arc(0, archY - 20, gateWidth / 2 + 8, Math.PI, 0, false);
-            archGfx.fillPath();
-            // Inner lighter arch
-            archGfx.fillStyle(gateColor, 0.5);
-            archGfx.beginPath();
-            archGfx.arc(0, archY - 20, gateWidth / 2 - 2, Math.PI, 0, false);
-            archGfx.fillPath();
-        } else {
-            // Square gate -- grid pattern motif
-            const gridCellSize = 10;
-            const gridRows = 3;
-            const gridCols = 3;
-            const gridW = gridCols * (gridCellSize + 2);
-            const gridH = gridRows * (gridCellSize + 2);
-            const gridStartX = -gridW / 2;
-            const gridStartY = archY - gridH - 10;
-
-            for (let row = 0; row < gridRows; row++) {
-                for (let col = 0; col < gridCols; col++) {
-                    const cx = gridStartX + col * (gridCellSize + 2);
-                    const cy = gridStartY + row * (gridCellSize + 2);
-                    archGfx.fillStyle(0xffffff, 0.4);
-                    archGfx.fillRect(cx, cy, gridCellSize, gridCellSize);
-                    archGfx.lineStyle(1, 0xffffff, 0.7);
-                    archGfx.strokeRect(cx, cy, gridCellSize, gridCellSize);
-                }
-            }
+        // Alternating candy stripes
+        const stripeCount = 4;
+        const stripeH = visibleHeight / stripeCount;
+        for (let i = 0; i < stripeCount; i++) {
+            const sy = -visibleHeight + i * stripeH;
+            const color = i % 2 === 0 ? this.baseColor : lightColor;
+            stripeGfx.fillStyle(color, 1);
+            stripeGfx.fillRect(-gateWidth / 2, sy, gateWidth, stripeH);
         }
-        this.add(archGfx);
 
-        // Sparkle dots decorating the gate
-        const sparkleGfx = scene.add.graphics();
-        sparkleGfx.fillStyle(0xffffff, 0.6);
-        const sparklePositions = [
-            { x: -15, y: archY + 10 },
-            { x: 15, y: archY + 30 },
-            { x: -10, y: archY + 60 },
-            { x: 12, y: archY + 80 },
-            { x: -8, y: archY + 110 },
-        ];
-        for (const sp of sparklePositions) {
-            sparkleGfx.fillCircle(sp.x, sp.y, 3);
-        }
-        this.add(sparkleGfx);
+        // Re-draw border on top of stripes
+        stripeGfx.lineStyle(2, darkBorder, 1);
+        stripeGfx.strokeRect(-gateWidth / 2, -visibleHeight, gateWidth, visibleHeight);
 
-        // Number display on the gate -- large and prominent
+        // Decorative dots at the four corners of the barrier
+        stripeGfx.fillStyle(0xffffff, 0.7);
+        stripeGfx.fillCircle(-gateWidth / 2 + 6, -visibleHeight + 6, 3);
+        stripeGfx.fillCircle(gateWidth / 2 - 6, -visibleHeight + 6, 3);
+        stripeGfx.fillCircle(-gateWidth / 2 + 6, -6, 3);
+        stripeGfx.fillCircle(gateWidth / 2 - 6, -6, 3);
+
+        this.add(stripeGfx);
+
+        // --- Central badge ---
+        const badgeCenterY = -visibleHeight / 2; // middle of visible barrier (~-75)
+
+        this.badgeGfx = scene.add.graphics();
+
         if (this.gateType === 'square') {
-            // Show the "?" with a square shape border
-            this.numberText = scene.add.text(0, archY + 50, '?', {
+            // Rounded square badge for square gates
+            this.badgeGfx.fillStyle(0xffffff, 1);
+            this.badgeGfx.fillRoundedRect(-22, badgeCenterY - 22, 44, 44, 8);
+            this.badgeGfx.lineStyle(4, this.baseColor, 1);
+            this.badgeGfx.strokeRoundedRect(-22, badgeCenterY - 22, 44, 44, 8);
+        } else {
+            // Circle badge for doorway gates
+            this.badgeGfx.fillStyle(0xffffff, 1);
+            this.badgeGfx.fillCircle(0, badgeCenterY, 35);
+            this.badgeGfx.lineStyle(4, this.baseColor, 1);
+            this.badgeGfx.strokeCircle(0, badgeCenterY, 35);
+        }
+
+        this.add(this.badgeGfx);
+
+        // --- Number text on badge ---
+        if (this.gateType === 'square') {
+            // Small square icon above the number
+            const squareIcon = scene.add.text(0, badgeCenterY - 14, '\u25a1', {
+                fontFamily: 'Arial',
+                fontSize: '16px',
+                color: '#333333',
+            });
+            squareIcon.setOrigin(0.5);
+            this.add(squareIcon);
+
+            this.numberText = scene.add.text(0, badgeCenterY + 6, '?', {
                 fontFamily: 'Arial Black',
-                fontSize: '52px',
-                color: '#ffffff',
-                stroke: '#333333',
-                strokeThickness: 5,
+                fontSize: '32px',
+                color: '#000000',
             });
             this.numberText.setOrigin(0.5);
             this.add(this.numberText);
-
-            // "Square" hint label
-            const squareHint = scene.add.text(0, archY + 90, 'square!', {
-                fontFamily: 'Arial',
-                fontSize: '14px',
-                color: '#ffffff',
-                stroke: '#333333',
-                strokeThickness: 2,
-            });
-            squareHint.setOrigin(0.5);
-            this.add(squareHint);
         } else {
-            // Standard doorway gate -- big colorful number
-            this.numberText = scene.add.text(0, archY + 50, String(this.requiredNumber), {
+            this.numberText = scene.add.text(0, badgeCenterY, String(this.requiredNumber), {
                 fontFamily: 'Arial Black',
-                fontSize: '56px',
-                color: '#ffffff',
-                stroke: '#333333',
-                strokeThickness: 5,
+                fontSize: '40px',
+                color: '#000000',
             });
             this.numberText.setOrigin(0.5);
             this.add(this.numberText);
@@ -155,10 +154,9 @@ export class NumberGate extends Phaser.GameObjects.Container {
         scene.add.existing(this);
         this.setDepth(8);
 
-        // Create a physics body for the gate frame
-        // We create a separate invisible rectangle for physics since Container doesn't have physics
-        // Use full gate height for physics to prevent jumping over
-        const physRect = scene.add.rectangle(x, groundY - gateHeight / 2, gateWidth, gateHeight);
+        // --- Physics body: separate invisible rectangle ---
+        // Full 500px height centered vertically so it blocks jumping over
+        const physRect = scene.add.rectangle(x, groundY - 250, gateWidth, 500);
         physRect.setVisible(false);
         scene.physics.add.existing(physRect, true);
         this.gateBody = physRect.body as Phaser.Physics.Arcade.StaticBody;
@@ -205,10 +203,10 @@ export class NumberGate extends Phaser.GameObjects.Container {
     private solve(): void {
         this.solved = true;
 
-        // Gate slides up (open animation)
+        // Gate slides up by 200px (barrier moves out of view)
         this.scene.tweens.add({
             targets: this,
-            y: this.y - 520,
+            y: this.y - 200,
             duration: 400,
             ease: 'Back.easeIn',
         });
@@ -227,25 +225,45 @@ export class NumberGate extends Phaser.GameObjects.Container {
         const dir = player.x < this.x ? -1 : 1;
         body.setVelocityX(dir * 150);
 
-        // Flash the number text -- ensure it ends at alpha = 1 (Issue 11)
+        // Flash the badge circle red briefly, then back to white
+        // Ensure number text ALWAYS returns to alpha=1
         this.scene.tweens.killTweensOf(this.numberText);
-        this.scene.tweens.add({
-            targets: this.numberText,
-            alpha: { from: 0.2, to: 1 },
-            duration: 100,
-            yoyo: true,
-            repeat: 2,
-            onComplete: () => {
-                // Guarantee text is fully visible after flash
-                this.numberText.setAlpha(1);
-            },
-        });
+        this.numberText.setAlpha(1);
 
-        // Flash gate frame red momentarily
-        this.scene.tweens.add({
-            targets: this.gateFrame,
-            fillColor: { from: 0xcc4444, to: this.gateFrame.fillColor },
-            duration: 300,
+        const visibleHeight = 150;
+        const badgeCenterY = -visibleHeight / 2;
+
+        // Redraw badge with red fill
+        this.badgeGfx.clear();
+        if (this.gateType === 'square') {
+            this.badgeGfx.fillStyle(0xff4444, 1);
+            this.badgeGfx.fillRoundedRect(-22, badgeCenterY - 22, 44, 44, 8);
+            this.badgeGfx.lineStyle(4, this.baseColor, 1);
+            this.badgeGfx.strokeRoundedRect(-22, badgeCenterY - 22, 44, 44, 8);
+        } else {
+            this.badgeGfx.fillStyle(0xff4444, 1);
+            this.badgeGfx.fillCircle(0, badgeCenterY, 35);
+            this.badgeGfx.lineStyle(4, this.baseColor, 1);
+            this.badgeGfx.strokeCircle(0, badgeCenterY, 35);
+        }
+
+        // After 200ms, restore badge to white
+        this.scene.time.delayedCall(200, () => {
+            if (!this.scene) return;
+            this.badgeGfx.clear();
+            if (this.gateType === 'square') {
+                this.badgeGfx.fillStyle(0xffffff, 1);
+                this.badgeGfx.fillRoundedRect(-22, badgeCenterY - 22, 44, 44, 8);
+                this.badgeGfx.lineStyle(4, this.baseColor, 1);
+                this.badgeGfx.strokeRoundedRect(-22, badgeCenterY - 22, 44, 44, 8);
+            } else {
+                this.badgeGfx.fillStyle(0xffffff, 1);
+                this.badgeGfx.fillCircle(0, badgeCenterY, 35);
+                this.badgeGfx.lineStyle(4, this.baseColor, 1);
+                this.badgeGfx.strokeCircle(0, badgeCenterY, 35);
+            }
+            // Guarantee text is fully visible
+            this.numberText.setAlpha(1);
         });
 
         EventBus.emit('gate-rejected', { gate: this, requiredNumber: this.requiredNumber });
