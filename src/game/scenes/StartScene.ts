@@ -7,6 +7,10 @@ export class StartScene extends Phaser.Scene {
         super({ key: 'StartScene' });
     }
 
+    preload(): void {
+        this.load.image('nb-logo', 'assets/nb.jpg');
+    }
+
     create(): void {
         this.cameras.main.setBackgroundColor('#87CEEB');
 
@@ -44,15 +48,20 @@ export class StartScene extends Phaser.Scene {
             sprite.setDepth(0);
         }
 
+        // --- Numberblocks logo above the play button ---
+        const logo = this.add.image(cx, 180, 'nb-logo');
+        logo.setDisplaySize(400, 400 * (logo.height / logo.width)); // maintain aspect ratio
+        logo.setDepth(5);
+
         // --- Play button ---
         // Large green circle (radius 60 = 120px diameter, well above 60px minimum)
-        const playCircle = this.add.circle(cx, cy - 40, 60, 0x44aa44);
+        const playCircle = this.add.circle(cx, cy + 20, 60, 0x44aa44);
         playCircle.setDepth(5);
         playCircle.setInteractive({ useHandCursor: true });
 
         // White triangle (play icon) drawn at circle center
         const btnCx = cx;
-        const btnCy = cy - 40;
+        const btnCy = cy + 20;
         const tri = this.add.graphics();
         tri.fillStyle(0xffffff, 1);
         tri.fillTriangle(
