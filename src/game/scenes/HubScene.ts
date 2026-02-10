@@ -35,17 +35,9 @@ export class HubScene extends Phaser.Scene {
         this.cameras.main.fadeIn(400);
         this.cameras.main.setBackgroundColor('#41C2E8');
 
-        // Start hub/cutscene music
+        // Start hub music (continues seamlessly from StartScene/CutsceneScene)
         this.audioManager = new AudioManager(this);
         this.audioManager.startHubMusic();
-
-        // Stop music on shutdown
-        this.events.on('shutdown', () => {
-            if (this.audioManager) {
-                this.audioManager.stopMusic();
-                this.audioManager = null;
-            }
-        });
 
         // Generate textures for Numberblock sprites
         generateAllTextures(this);

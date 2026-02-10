@@ -317,12 +317,8 @@ export class GameScene extends Phaser.Scene {
             EventBus.emit('trigger-celebration');
         });
 
-        // Clean up on scene shutdown
+        // Clean up on scene shutdown (music continues -- next scene handles track switch)
         this.events.on('shutdown', () => {
-            // Stop music before anything else
-            if (this.audioManager) {
-                this.audioManager.stopMusic();
-            }
             if (this.personality) {
                 this.personality.destroy();
             }

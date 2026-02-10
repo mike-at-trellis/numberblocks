@@ -27,17 +27,9 @@ export class CutsceneScene extends Phaser.Scene {
 
         this.cameras.main.fadeIn(300);
 
-        // Start hub/cutscene music
+        // Start hub music (continues seamlessly from HubScene)
         this.audioManager = new AudioManager(this);
         this.audioManager.startHubMusic();
-
-        // Stop music on shutdown
-        this.events.on('shutdown', () => {
-            if (this.audioManager) {
-                this.audioManager.stopMusic();
-                this.audioManager = null;
-            }
-        });
 
         let panelIndex = 0;
 

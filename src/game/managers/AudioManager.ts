@@ -7,8 +7,10 @@ import Phaser from 'phaser';
 export class AudioManager {
     private scene: Phaser.Scene;
     private ctx: AudioContext | null = null;
-    private musicPlaying: boolean = false;
-    private musicSound: Phaser.Sound.BaseSound | null = null;
+
+    /** Global music state -- persists across scene transitions */
+    private static currentSound: Phaser.Sound.BaseSound | null = null;
+    private static currentKey: string | null = null;
 
     constructor(scene: Phaser.Scene) {
         this.scene = scene;
@@ -84,43 +86,47 @@ export class AudioManager {
 
     // ─── Music (MP3 playback via Phaser) ────────────────────────
 
-    /** Start looping gameplay music */
+    private static readonly MUSIC_VOLUME = 0.6;
+
+    /** Switch to a track (no-op if already playing the same one) */
+    private playTrack(key: string): void {
+        if (AudioManager.currentKey === key && AudioManager.currentSound) return;
+
+        // Stop current track if different
+        AudioManager.stopCurrentTrack();
+
+        if (this.scene.cache.audio.exists(key)) {
+            AudioManager.currentKey = key;
+            AudioManager.currentSound = this.scene.sound.add(key, {
+                loop: true,
+                volume: AudioManager.MUSIC_VOLUME,
+            });
+            AudioManager.currentSound.play();
+        }
+    }
+
+    private static stopCurrentTrack(): void {
+        if (AudioManager.currentSound) {
+            AudioManager.currentSound.stop();
+            AudioManager.currentSound.destroy();
+            AudioManager.currentSound = null;
+            AudioManager.currentKey = null;
+        }
+    }
+
+    /** Start looping gameplay music (continues if already playing) */
     startMusic(): void {
-        if (this.musicPlaying) return;
-        this.musicPlaying = true;
-
-        if (this.scene.cache.audio.exists('music-game')) {
-            this.musicSound = this.scene.sound.add('music-game', {
-                loop: true,
-                volume: 0.45,
-            });
-            this.musicSound.play();
-        }
+        this.playTrack('music-game');
     }
 
-    /** Start looping hub/cutscene music */
+    /** Start looping hub/cutscene music (continues if already playing) */
     startHubMusic(): void {
-        if (this.musicPlaying) return;
-        this.musicPlaying = true;
-
-        if (this.scene.cache.audio.exists('music-hub')) {
-            this.musicSound = this.scene.sound.add('music-hub', {
-                loop: true,
-                volume: 0.4,
-            });
-            this.musicSound.play();
-        }
+        this.playTrack('music-hub');
     }
 
-    /** Stop background music */
+    /** Explicitly stop all music */
     stopMusic(): void {
-        this.musicPlaying = false;
-
-        if (this.musicSound) {
-            this.musicSound.stop();
-            this.musicSound.destroy();
-            this.musicSound = null;
-        }
+        AudioManager.stopCurrentTrack();
     }
 
     // ─── SFX (procedural via Web Audio) ─────────────────────────

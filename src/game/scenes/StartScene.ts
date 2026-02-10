@@ -20,12 +20,8 @@ export class StartScene extends Phaser.Scene {
         // Generate and cache all Numberblock textures so GameScene doesn't need to
         generateAllTextures(this);
 
-        // Start hub music on the splash screen
-        const audioManager = new AudioManager(this);
-        audioManager.startHubMusic();
-        this.events.on('shutdown', () => {
-            audioManager.stopMusic();
-        });
+        // Start hub music on the splash screen (continues into HubScene)
+        new AudioManager(this).startHubMusic();
 
         const cx = this.scale.width / 2;
         const cy = this.scale.height / 2;
