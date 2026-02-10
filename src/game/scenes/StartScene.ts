@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { generateAllTextures, createNumberBlockSprite } from '../rendering/NumberBlockRenderer';
+import { SaveManager } from '../managers/SaveManager';
 
 export class StartScene extends Phaser.Scene {
     constructor() {
@@ -80,11 +81,16 @@ export class StartScene extends Phaser.Scene {
             buttonClicked = true;
 
             // This click unlocks the browser audio context (AUDIO-03)
+            const save = SaveManager.load();
             this.cameras.main.fadeOut(300, 0, 0, 0);
             this.cameras.main.once(
                 Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,
                 () => {
-                    this.scene.start('HubScene', { completedLevels: [] });
+                    this.scene.start('HubScene', {
+                        completedLevels: save.completedLevels,
+                        starsByLevel: save.starsByLevel,
+                        allComplete: save.allComplete,
+                    });
                 }
             );
         });

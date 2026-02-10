@@ -2,10 +2,13 @@ import Phaser from 'phaser';
 import { generateAllTextures, createNumberBlockSprite } from '../rendering/NumberBlockRenderer';
 import { LEVEL_STORY, TOWER_COLORS } from '../data/story';
 import { BLOCK_SIZE, BLOCK_GAP } from '../data/numberblocks';
+import { SaveManager } from '../managers/SaveManager';
 
 interface HubData {
     completedLevels: number[];
     justCompleted?: number;
+    starsByLevel?: Record<number, number>;
+    allComplete?: boolean;
 }
 
 /**
@@ -20,6 +23,11 @@ export class HubScene extends Phaser.Scene {
     create(data: HubData): void {
         const completedLevels = data?.completedLevels ?? [];
         const justCompleted = data?.justCompleted;
+        const starsByLevel = data?.starsByLevel ?? {};
+        const allComplete = data?.allComplete ?? false;
+
+        // Build SaveData for isLevelUnlocked checks
+        const saveData = { completedLevels, starsByLevel, allComplete };
 
         this.cameras.main.fadeIn(400);
         this.cameras.main.setBackgroundColor('#87CEEB');
@@ -42,6 +50,8 @@ export class HubScene extends Phaser.Scene {
         const floorWidth = floorBlockCount * cell - BLOCK_GAP;
         const floorSpacing = 100; // Generous vertical spacing between floors
 
+        const towerBlocks: Phaser.GameObjects.Rectangle[] = [];
+
         for (let i = 0; i < completedLevels.length; i++) {
             const floorIndex = i; // 0-based
             const floorColor = TOWER_COLORS[floorIndex] ?? 0xcccccc;
@@ -55,6 +65,7 @@ export class HubScene extends Phaser.Scene {
 
                 const block = this.add.rectangle(bx, by, BLOCK_SIZE, BLOCK_SIZE, floorColor);
                 block.setDepth(1);
+                towerBlocks.push(block);
 
                 // Stroke for visibility on white blocks
                 const outline = this.add.graphics();
@@ -89,14 +100,13 @@ export class HubScene extends Phaser.Scene {
 
         // --- Level select nodes (left side of tower) ---
         const nodeBaseX = cx - 200;
-        const nextUnlocked = completedLevels.length + 1;
 
         for (let i = 0; i < LEVEL_STORY.length; i++) {
             const level = LEVEL_STORY[i];
             const nodeY = towerBaseY - i * floorSpacing;
             const nodeX = nodeBaseX;
             const isCompleted = completedLevels.includes(level.id);
-            const isUnlocked = level.id === nextUnlocked;
+            const isUnlocked = !isCompleted && SaveManager.isLevelUnlocked(level.id, saveData);
             const isLocked = !isCompleted && !isUnlocked;
 
             // Dotted line connecting node to tower floor
@@ -110,8 +120,9 @@ export class HubScene extends Phaser.Scene {
             lineGfx.setDepth(0);
 
             if (isCompleted) {
-                // Green circle with checkmark
-                const circle = this.add.circle(nodeX, nodeY, 30, 0x44aa44);
+                // Green circle with checkmark (gold if allComplete = replayable)
+                const nodeColor = allComplete ? 0xffcc44 : 0x44aa44;
+                const circle = this.add.circle(nodeX, nodeY, 30, nodeColor);
                 circle.setDepth(4);
                 circle.setInteractive({ useHandCursor: true });
 
@@ -121,6 +132,18 @@ export class HubScene extends Phaser.Scene {
                 check.lineBetween(nodeX - 10, nodeY, nodeX - 2, nodeY + 10);
                 check.lineBetween(nodeX - 2, nodeY + 10, nodeX + 12, nodeY - 8);
                 check.setDepth(5);
+
+                // Star count display next to completed level
+                const levelStars = starsByLevel[level.id] ?? 0;
+                if (levelStars > 0) {
+                    this.add.text(nodeX + 36, nodeY - 6, `${'*'.repeat(levelStars)}`, {
+                        fontFamily: 'Arial Black',
+                        fontSize: '16px',
+                        color: '#ffdd44',
+                        stroke: '#886622',
+                        strokeThickness: 2,
+                    }).setOrigin(0, 0.5).setDepth(5);
+                }
 
                 circle.on('pointerdown', () => {
                     this.cameras.main.fadeOut(300, 0, 0, 0);
@@ -201,6 +224,7 @@ export class HubScene extends Phaser.Scene {
 
         // --- Decorative Numberblocks near the tower base ---
         const revealedCharacters: number[] = [];
+        const revealedSprites: Phaser.GameObjects.Sprite[] = [];
         for (const levelId of completedLevels) {
             const story = LEVEL_STORY.find(l => l.id === levelId);
             if (story) {
@@ -220,6 +244,94 @@ export class HubScene extends Phaser.Scene {
                 const ratio = maxH / sprite.displayHeight;
                 sprite.setScale(sprite.scaleX * ratio, sprite.scaleY * ratio);
             }
+            revealedSprites.push(sprite);
+        }
+
+        // --- Tower-complete celebration ---
+        if (allComplete && justCompleted === 5) {
+            // Delay celebration until after new-floor animation
+            this.time.delayedCall(1000, () => {
+                // Golden glow on all tower blocks (staggered)
+                for (let i = 0; i < towerBlocks.length; i++) {
+                    this.tweens.add({
+                        targets: towerBlocks[i],
+                        fillColor: { from: towerBlocks[i].fillColor, to: 0xffdd44 },
+                        duration: 400,
+                        yoyo: true,
+                        delay: Math.floor(i / floorBlockCount) * 200,
+                        ease: 'Sine.easeInOut',
+                    });
+                }
+
+                // Confetti burst at screen center using simple particle rectangles
+                this.playConfettiBurst(cx, 300);
+
+                // "Tower Complete!" banner with scale-bounce
+                const banner = this.add.text(cx, 200, 'Tower Complete!', {
+                    fontFamily: 'Arial Black',
+                    fontSize: '48px',
+                    color: '#ffdd44',
+                    stroke: '#663300',
+                    strokeThickness: 6,
+                }).setOrigin(0.5).setDepth(100);
+                banner.setScale(0);
+                this.tweens.add({
+                    targets: banner,
+                    scaleX: { from: 0, to: 1.2 },
+                    scaleY: { from: 0, to: 1.2 },
+                    duration: 400,
+                    ease: 'Back.easeOut',
+                    onComplete: () => {
+                        this.tweens.add({
+                            targets: banner,
+                            scaleX: 1,
+                            scaleY: 1,
+                            duration: 200,
+                            ease: 'Quad.easeOut',
+                        });
+                    },
+                });
+
+                // All revealed characters do a bounce tween (staggered)
+                for (let i = 0; i < revealedSprites.length; i++) {
+                    const s = revealedSprites[i];
+                    this.tweens.add({
+                        targets: s,
+                        y: s.y - 20,
+                        duration: 300,
+                        yoyo: true,
+                        delay: i * 150,
+                        ease: 'Back.easeOut',
+                    });
+                }
+
+                // After 4s, show "Free Play!" text
+                this.time.delayedCall(4000, () => {
+                    const freePlay = this.add.text(cx, 250, 'Free Play!', {
+                        fontFamily: 'Arial Black',
+                        fontSize: '28px',
+                        color: '#ffffff',
+                        stroke: '#333333',
+                        strokeThickness: 4,
+                    }).setOrigin(0.5).setDepth(100);
+                    freePlay.setAlpha(0);
+                    this.tweens.add({
+                        targets: freePlay,
+                        alpha: 1,
+                        duration: 500,
+                        ease: 'Quad.easeIn',
+                    });
+                });
+            });
+        } else if (allComplete) {
+            // Already completed tower on a return visit -- show "Free Play!" label
+            this.add.text(cx, 80, 'Free Play!', {
+                fontFamily: 'Arial Black',
+                fontSize: '24px',
+                color: '#ffdd44',
+                stroke: '#663300',
+                strokeThickness: 4,
+            }).setOrigin(0.5).setDepth(10);
         }
 
         // --- Home button (top-left) ---
@@ -247,6 +359,34 @@ export class HubScene extends Phaser.Scene {
             stroke: '#333333',
             strokeThickness: 5,
         }).setOrigin(0.5, 0).setDepth(10);
+    }
+
+    /**
+     * Simple confetti burst using particle emitter.
+     */
+    private playConfettiBurst(x: number, y: number): void {
+        // Generate confetti texture if needed
+        if (!this.textures.exists('hub-confetti')) {
+            const gfx = this.add.graphics();
+            gfx.fillStyle(0xffffff, 1);
+            gfx.fillRect(0, 0, 8, 12);
+            gfx.generateTexture('hub-confetti', 8, 12);
+            gfx.destroy();
+        }
+
+        const emitter = this.add.particles(0, 0, 'hub-confetti', {
+            speed: { min: 100, max: 350 },
+            angle: { min: 220, max: 320 },
+            gravityY: 250,
+            rotate: { min: 0, max: 360 },
+            scale: { start: 1, end: 0.3 },
+            alpha: { start: 1, end: 0.6 },
+            lifespan: 2500,
+            tint: [0xff0000, 0xff8800, 0xffdd00, 0x00aa00, 0x0055ff, 0x8800cc, 0xff44aa],
+            emitting: false,
+        });
+        emitter.setDepth(200);
+        emitter.explode(80, x, y);
     }
 
     /**

@@ -9,6 +9,8 @@ import { ConditionalPlatform } from '../entities/ConditionalPlatform';
 import { CelebrationSystem } from '../systems/CelebrationSystem';
 import { PlayerStateMachine } from '../systems/PlayerStateMachine';
 import { SpeechBubble } from '../ui/SpeechBubble';
+import { AudioManager } from './AudioManager';
+import { SaveManager } from './SaveManager';
 
 /**
  * Coordinates gate state, star collection, and level completion.
@@ -22,7 +24,7 @@ export class PuzzleManager {
     private stateMachine: PlayerStateMachine;
     private npcGroup: Phaser.Physics.Arcade.Group;
     private conditionalPlatforms: ConditionalPlatform[];
-    private completedLevels: number[];
+    private audio: AudioManager;
 
     private gatesSolved: Set<number> = new Set();
     public starsCollected: number = 0;
@@ -40,7 +42,8 @@ export class PuzzleManager {
         stateMachine: PlayerStateMachine,
         npcGroup: Phaser.Physics.Arcade.Group,
         conditionalPlatforms: ConditionalPlatform[],
-        completedLevels: number[]
+        _completedLevels: number[],
+        audio: AudioManager
     ) {
         this.scene = scene;
         this.player = player;
@@ -49,7 +52,7 @@ export class PuzzleManager {
         this.stateMachine = stateMachine;
         this.npcGroup = npcGroup;
         this.conditionalPlatforms = conditionalPlatforms;
-        this.completedLevels = completedLevels;
+        this.audio = audio;
 
         // Generate star texture
         this.generateStarTexture();
@@ -115,6 +118,9 @@ export class PuzzleManager {
         if (this.gatesSolved.has(gateIndex)) return;
         this.gatesSolved.add(gateIndex);
 
+        // Play gate open SFX
+        this.audio.playGateOpen();
+
         // Spawn star for this gate if one is defined
         const starDef = this.levelData.stars.find(s => s.gateIndex === gateIndex);
         if (starDef) {
@@ -172,6 +178,7 @@ export class PuzzleManager {
         if (!star.active) return;
 
         this.starsCollected++;
+        this.audio.playStarCollect();
         this.scene.tweens.killTweensOf(star);
 
         // Collection animation: scale up + fade out
@@ -258,6 +265,9 @@ export class PuzzleManager {
         // Lock player
         this.stateMachine.transition('CELEBRATING');
 
+        // Persist progress via SaveManager
+        const updatedSave = SaveManager.completeLevel(this.levelData.id, this.starsCollected);
+
         const levelStory = LEVEL_STORY.find(l => l.id === this.levelData.id);
         const revealNumber = levelStory?.revealCharacter;
 
@@ -265,6 +275,12 @@ export class PuzzleManager {
             levelId: this.levelData.id,
             stars: this.starsCollected,
         });
+
+        // Play celebration audio
+        this.audio.playCelebration();
+
+        // Store updated save for scene transitions
+        (this as any)._updatedSave = updatedSave;
 
         // Play celebration
         this.celebration.playCelebration(
@@ -285,10 +301,15 @@ export class PuzzleManager {
     private transitionToOutro(levelStory: any): void {
         if (!this.scene) return;
 
-        const newCompleted = [...this.completedLevels];
-        if (!newCompleted.includes(this.levelData.id)) {
-            newCompleted.push(this.levelData.id);
-        }
+        const updatedSave: import('./SaveManager').SaveData = (this as any)._updatedSave ?? SaveManager.load();
+        const newCompleted = updatedSave.completedLevels;
+
+        const hubData = {
+            completedLevels: newCompleted,
+            justCompleted: this.levelData.id,
+            starsByLevel: updatedSave.starsByLevel,
+            allComplete: updatedSave.allComplete,
+        };
 
         const outroPanels = levelStory?.outroPanels ?? [];
 
@@ -301,10 +322,7 @@ export class PuzzleManager {
                     this.scene.scene.start('CutsceneScene', {
                         panels: outroPanels,
                         nextScene: 'HubScene',
-                        nextSceneData: {
-                            completedLevels: newCompleted,
-                            justCompleted: this.levelData.id,
-                        },
+                        nextSceneData: hubData,
                     });
                 }
             );
@@ -315,10 +333,7 @@ export class PuzzleManager {
                 Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,
                 () => {
                     this.scene.scene.stop('HUDScene');
-                    this.scene.scene.start('HubScene', {
-                        completedLevels: newCompleted,
-                        justCompleted: this.levelData.id,
-                    });
+                    this.scene.scene.start('HubScene', hubData);
                 }
             );
         }

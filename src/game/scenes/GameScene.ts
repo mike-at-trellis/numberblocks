@@ -14,6 +14,7 @@ import { CelebrationSystem } from '../systems/CelebrationSystem';
 import { PuzzleManager } from '../managers/PuzzleManager';
 import { NumberGate } from '../entities/NumberGate';
 import { ConditionalPlatform } from '../entities/ConditionalPlatform';
+import { AudioManager } from '../managers/AudioManager';
 import { LEVEL_DATA, LevelData } from '../data/levels';
 import { EventBus } from '../EventBus';
 
@@ -32,6 +33,7 @@ export class GameScene extends Phaser.Scene {
     private celebration!: CelebrationSystem;
     private npcGroup!: Phaser.Physics.Arcade.Group;
     private puzzleManager!: PuzzleManager;
+    private audioManager!: AudioManager;
     private gates: NumberGate[] = [];
     private conditionalPlatforms: ConditionalPlatform[] = [];
     /** Current level ID */
@@ -40,6 +42,8 @@ export class GameScene extends Phaser.Scene {
     public completedLevels: number[] = [];
     private jumpTarget: NPCBlock | null = null;
     private pendingCombineTarget: NPCBlock | null = null;
+    /** Track previous frame floor state for audio jump/land detection */
+    private prevOnFloor: boolean = true;
 
     // Bound EventBus listener references for cleanup
     private onSplitRequested!: () => void;
@@ -69,11 +73,13 @@ export class GameScene extends Phaser.Scene {
         this.celebration = undefined!;
         this.npcGroup = undefined!;
         this.puzzleManager = undefined!;
+        this.audioManager = undefined!;
         this.gates = [];
         this.conditionalPlatforms = [];
         this.jumpTarget = null;
         this.pendingCombineTarget = null;
         this.wasPlayerAirborne = false;
+        this.prevOnFloor = true;
     }
 
     create(): void {
@@ -184,6 +190,9 @@ export class GameScene extends Phaser.Scene {
         this.actionStack = new ActionStack();
         this.vfx = new VFXSystem(this);
 
+        // --- Audio system ---
+        this.audioManager = new AudioManager(this);
+
         // --- NPC Personality system ---
         this.personality = new NPCPersonality(this, this.player, this.stateMachine);
 
@@ -267,8 +276,12 @@ export class GameScene extends Phaser.Scene {
             this.stateMachine,
             this.npcGroup,
             this.conditionalPlatforms,
-            this.completedLevels
+            this.completedLevels,
+            this.audioManager
         );
+
+        // Start background music
+        this.audioManager.startMusic();
 
         // Snapshot initial state for undo/reset
         this.actionStack.setInitialState(
@@ -306,6 +319,10 @@ export class GameScene extends Phaser.Scene {
 
         // Clean up on scene shutdown
         this.events.on('shutdown', () => {
+            // Stop music before anything else
+            if (this.audioManager) {
+                this.audioManager.stopMusic();
+            }
             if (this.personality) {
                 this.personality.destroy();
             }
@@ -392,6 +409,9 @@ export class GameScene extends Phaser.Scene {
 
         // Transform the player to the new number
         this.player.setNumber(newNumber);
+
+        // Play combine audio
+        this.audioManager.playCombine();
 
         // Play VFX and unlock state when animation completes
         this.vfx.playCombineEffect(this.player, npcX, npcY, () => {
@@ -553,6 +573,9 @@ export class GameScene extends Phaser.Scene {
         // Update player to the kept number
         this.player.setNumber(keepNumber);
 
+        // Play split audio
+        this.audioManager.playSplit();
+
         // Spawn NPC with the other number
         const npcBlock = new NPCBlock(this, spawnX, groundY, spawnNumber);
         npcBlock.setDepth(5);
@@ -683,6 +706,22 @@ export class GameScene extends Phaser.Scene {
         // Check if player just landed from a jump near any NPC (combine trigger)
         if (this.player && this.npcGroup) {
             this.checkLandingCombine();
+        }
+
+        // --- Audio: jump/land detection ---
+        if (this.player && this.audioManager) {
+            const body = this.player.body as Phaser.Physics.Arcade.Body;
+            const onFloor = body.onFloor();
+
+            if (this.prevOnFloor && !onFloor && body.velocity.y < 0) {
+                // Just left the ground with upward velocity = jump
+                this.audioManager.playJump();
+            } else if (!this.prevOnFloor && onFloor) {
+                // Just touched the ground = land
+                this.audioManager.playLand();
+            }
+
+            this.prevOnFloor = onFloor;
         }
     }
 }
