@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { generateAllTextures, createNumberBlockSprite } from '../rendering/NumberBlockRenderer';
 import { CutscenePanel } from '../data/story';
+import { AudioManager } from '../managers/AudioManager';
 
 interface CutsceneData {
     panels: CutscenePanel[];
@@ -14,6 +15,8 @@ interface CutsceneData {
  * Click to advance through panels, then transitions to the next scene.
  */
 export class CutsceneScene extends Phaser.Scene {
+    private audioManager: AudioManager | null = null;
+
     constructor() {
         super({ key: 'CutsceneScene' });
     }
@@ -23,6 +26,18 @@ export class CutsceneScene extends Phaser.Scene {
         generateAllTextures(this);
 
         this.cameras.main.fadeIn(300);
+
+        // Start hub/cutscene music
+        this.audioManager = new AudioManager(this);
+        this.audioManager.startHubMusic();
+
+        // Stop music on shutdown
+        this.events.on('shutdown', () => {
+            if (this.audioManager) {
+                this.audioManager.stopMusic();
+                this.audioManager = null;
+            }
+        });
 
         let panelIndex = 0;
 

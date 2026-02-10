@@ -199,6 +199,9 @@ export class PuzzleManager {
     }
 
     private handleGateRejected(gate: any, requiredNumber: number): void {
+        // Play rejection buzzer sound
+        this.audio.playReject();
+
         // Find nearest NPC to the gate (within 300px)
         const npcs = this.npcGroup.getChildren() as NPCBlock[];
         let closest: NPCBlock | null = null;

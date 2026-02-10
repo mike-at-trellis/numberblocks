@@ -3,6 +3,7 @@ import { generateAllTextures, createNumberBlockSprite } from '../rendering/Numbe
 import { LEVEL_STORY, TOWER_COLORS } from '../data/story';
 import { BLOCK_SIZE, BLOCK_GAP } from '../data/numberblocks';
 import { SaveManager } from '../managers/SaveManager';
+import { AudioManager } from '../managers/AudioManager';
 
 interface HubData {
     completedLevels: number[];
@@ -16,6 +17,8 @@ interface HubData {
  * Completed levels add floors to the tower. Level nodes allow navigation.
  */
 export class HubScene extends Phaser.Scene {
+    private audioManager: AudioManager | null = null;
+
     constructor() {
         super({ key: 'HubScene' });
     }
@@ -31,6 +34,18 @@ export class HubScene extends Phaser.Scene {
 
         this.cameras.main.fadeIn(400);
         this.cameras.main.setBackgroundColor('#87CEEB');
+
+        // Start hub/cutscene music
+        this.audioManager = new AudioManager(this);
+        this.audioManager.startHubMusic();
+
+        // Stop music on shutdown
+        this.events.on('shutdown', () => {
+            if (this.audioManager) {
+                this.audioManager.stopMusic();
+                this.audioManager = null;
+            }
+        });
 
         // Generate textures for Numberblock sprites
         generateAllTextures(this);
