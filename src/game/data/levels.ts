@@ -64,8 +64,8 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { type: 'doorway', x: 2300, requiredNumber: 4 },
         ],
         stars: [
-            { x: 1150, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 2350, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 1300, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 2500, y: GROUND_Y - 40, gateIndex: 1 },
         ],
         bonusStars: [
             { x: 400, y: GROUND_Y - 100 },
@@ -98,9 +98,9 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { type: 'doorway', x: 3200, requiredNumber: 5 },
         ],
         stars: [
-            { x: 1150, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 2250, y: GROUND_Y - 40, gateIndex: 1 },
-            { x: 3250, y: GROUND_Y - 40, gateIndex: 2 },
+            { x: 1300, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 2400, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 3400, y: GROUND_Y - 40, gateIndex: 2 },
         ],
         bonusStars: [
             { x: 800, y: GROUND_Y - 100 },
@@ -131,9 +131,9 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { type: 'doorway', x: 2800, requiredNumber: 7 },
         ],
         stars: [
-            { x: 1050, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 1550, y: GROUND_Y - 120, gateIndex: 1 },
-            { x: 2850, y: GROUND_Y - 40, gateIndex: 2 },
+            { x: 1200, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 1600, y: GROUND_Y - 120, gateIndex: 1 },
+            { x: 3000, y: GROUND_Y - 40, gateIndex: 2 },
         ],
         bonusStars: [
             { x: 700, y: GROUND_Y - 100 },
@@ -167,13 +167,13 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { type: 'doorway', x: 3400, requiredNumber: 8 },
         ],
         stars: [
-            { x: 1050, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 1850, y: GROUND_Y - 40, gateIndex: 1 },
-            { x: 2450, y: GROUND_Y - 120, gateIndex: 2 },
+            { x: 1200, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 2000, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 2550, y: GROUND_Y - 120, gateIndex: 2 },
         ],
         bonusStars: [
             { x: 1400, y: GROUND_Y - 100 },
-            { x: 2000, y: GROUND_Y - 90 },
+            { x: 3100, y: GROUND_Y - 90 },
         ],
         goal: { x: 4000 },
         groundGaps: [
@@ -206,9 +206,9 @@ export const LEVEL_DATA: Record<number, LevelData> = {
             { type: 'doorway', x: 4200, requiredNumber: 10 },
         ],
         stars: [
-            { x: 1250, y: GROUND_Y - 40, gateIndex: 0 },
-            { x: 2050, y: GROUND_Y - 40, gateIndex: 1 },
-            { x: 3250, y: GROUND_Y - 120, gateIndex: 2 },
+            { x: 1450, y: GROUND_Y - 40, gateIndex: 0 },
+            { x: 2250, y: GROUND_Y - 40, gateIndex: 1 },
+            { x: 3350, y: GROUND_Y - 120, gateIndex: 2 },
         ],
         bonusStars: [
             { x: 900, y: GROUND_Y - 100 },
