@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation + Movement** - Modernize to TypeScript/Vite, get a Numberblock walking and jumping around Numberland
 - [x] **Phase 2: Core Mechanics** - Build combine/split with undo, visual feedback, and the HUD that supports it
-- [ ] **Phase 3: Characters + Story** - Add NPC personalities, story thread, and celebration moments so the world has meaning before levels are designed
+- [x] **Phase 3: Characters + Story** - Add NPC personalities, story thread, and celebration moments so the world has meaning before levels are designed
 - [ ] **Phase 4: Puzzles + Progression** - Assemble puzzle levels driven by the story, with gates, collectibles, audio, save system, and level select
 
 ## Phase Details
@@ -62,7 +62,7 @@ Plans:
 **Plans:** 1 plan
 
 Plans:
-- [ ] 03-01-PLAN.md -- NPC personality system with idle animations and speech bubbles, celebration system with confetti/dance/character reveal, story data for 5 levels, CutsceneScene and HubScene
+- [x] 03-01-PLAN.md -- NPC personality system with idle animations and speech bubbles, celebration system with confetti/dance/character reveal, story data for 5 levels, CutsceneScene and HubScene
 
 ### Phase 4: Puzzles + Progression
 **Goal**: 3-5 complete levels designed around the story thread, with number-gated puzzles, collectibles, audio, save system, and level select -- a playable game from start to finish
@@ -90,5 +90,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 |-------|---------------|--------|-----------|
 | 1. Foundation + Movement | 2/2 | ✓ Complete | 2026-02-10 |
 | 2. Core Mechanics | 2/2 | ✓ Complete | 2026-02-10 |
-| 3. Characters + Story | 0/1 | Not started | - |
+| 3. Characters + Story | 1/1 | ✓ Complete | 2026-02-10 |
 | 4. Puzzles + Progression | 0/2 | Not started | - |
