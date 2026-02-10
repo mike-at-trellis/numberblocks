@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Solving math puzzles by physically transforming -- combining blocks to add, splitting to subtract -- so the player *does* math rather than answering questions about it.
-**Current focus:** Phase 3 complete -- NPC personalities, celebrations, story thread, CutsceneScene, HubScene. Phase 4 next (puzzles + progression).
+**Current focus:** Phase 4 in progress -- puzzle gates, data-driven levels, progression system.
 
 ## Current Position
 
-Phase: 3 of 4 (Characters + Story) -- COMPLETE
-Plan: 1 of 1 in current phase
-Status: Phase 3 complete, ready for Phase 4
-Last activity: 2026-02-10 -- Completed Phase 3 (characters + story: NPC personalities, celebrations, story data, scene flow)
+Phase: 4 of 4 (Puzzles + Progression)
+Plan: 1 of 2 in current phase -- COMPLETE
+Status: Plan 04-01 complete, Plan 04-02 next
+Last activity: 2026-02-10 -- Completed Plan 04-01 (puzzle gates, data-driven levels, level completion flow)
 
-Progress: [########..] 75%
+Progress: [########½.] 87%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
-- Average duration: ~13min
-- Total execution time: ~1h 7min
+- Total plans completed: 6
+- Average duration: ~12min
+- Total execution time: ~1h 12min
 
 **By Phase:**
 
@@ -30,10 +30,11 @@ Progress: [########..] 75%
 | 01-foundation-movement | 2/2 | 7min | 3.5min |
 | 02-core-mechanics | 2/2 | ~46min | ~23min |
 | 03-characters-story | 1/1 | 7min | 7min |
+| 04-puzzles-progression | 1/2 | 5min | 5min |
 
 **Recent Trend:**
-- Last 5 plans: 01-02 (5min), 02-01 (1min), 02-02 (~45min), 03-01 (7min)
-- Phase 3 Plan 1 executed cleanly with zero deviations
+- Last 5 plans: 02-01 (1min), 02-02 (~45min), 03-01 (7min), 04-01 (5min)
+- Phase 4 Plan 1 executed cleanly with zero deviations
 
 *Updated after each plan completion*
 
@@ -73,6 +74,10 @@ Recent decisions affecting current work:
 - Safety timeout on celebrations prevents permanent input lock
 - StartScene routes through HubScene as central navigation point
 - levelId stored in GameScene for Phase 4 level-specific NPC layouts
+- NumberGate uses separate invisible physRect for physics (Container lacks built-in body)
+- ConditionalPlatform has 200ms grace period before enabling physics after fade-in
+- Square gate checks [1, 4, 9, 16] as valid square numbers
+- completedLevels threaded through HubScene -> CutsceneScene -> GameScene for progress tracking
 
 ### Pending Todos
 
@@ -85,5 +90,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Phase 3 complete, Phase 4 ready to plan
-Resume file: .planning/phases/03-characters-story/03-01-SUMMARY.md
+Stopped at: Completed 04-01-PLAN.md
+Resume file: .planning/phases/04-puzzles-progression/04-01-SUMMARY.md
