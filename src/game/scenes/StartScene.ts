@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { generateAllTextures, createNumberBlockSprite } from '../rendering/NumberBlockRenderer';
 
 export class StartScene extends Phaser.Scene {
     constructor() {
@@ -8,27 +9,76 @@ export class StartScene extends Phaser.Scene {
     create(): void {
         this.cameras.main.setBackgroundColor('#87CEEB');
 
+        // Generate and cache all Numberblock textures so GameScene doesn't need to
+        generateAllTextures(this);
+
         const cx = this.scale.width / 2;
         const cy = this.scale.height / 2;
 
-        // Temporary placeholder text -- will be replaced with a wordless play button in Plan 01-02
-        const startText = this.add.text(cx, cy, 'Start', {
-            fontFamily: 'Arial Black, Arial, sans-serif',
-            fontSize: '48px',
-            color: '#ffffff',
-            stroke: '#000000',
-            strokeThickness: 4
-        }).setOrigin(0.5);
+        // Green ground strip at bottom
+        this.add.rectangle(
+            this.scale.width / 2, 690,
+            this.scale.width, 160,
+            0x55aa55
+        );
 
-        startText.setInteractive({ useHandCursor: true });
+        // Ground top edge
+        this.add.rectangle(
+            this.scale.width / 2, 610,
+            this.scale.width, 3,
+            0x449944
+        );
 
-        startText.on('pointerdown', () => {
-            this.scene.start('GameScene');
+        // Decorative Numberblocks standing on the ground
+        const decorPositions = [
+            { n: 1, x: 150 },
+            { n: 2, x: 300 },
+            { n: 3, x: cx },     // center behind play button
+            { n: 4, x: 724 },
+            { n: 5, x: 874 },
+        ];
+
+        for (const d of decorPositions) {
+            const sprite = createNumberBlockSprite(this, d.x, 610, d.n);
+            sprite.setDepth(0);
+        }
+
+        // --- Play button ---
+        // Large green circle (radius 60 = 120px diameter, well above 60px minimum)
+        const playCircle = this.add.circle(cx, cy - 40, 60, 0x44aa44);
+        playCircle.setDepth(5);
+        playCircle.setInteractive({ useHandCursor: true });
+
+        // White triangle (play icon) inside the circle, pointing right
+        const tri = this.add.triangle(cx + 8, cy - 40, 0, -20, 0, 20, 30, 0, 0xffffff);
+        tri.setDepth(6);
+
+        // Subtle idle pulse animation on the play button
+        this.tweens.add({
+            targets: [playCircle, tri],
+            scaleX: 1.05,
+            scaleY: 1.05,
+            duration: 800,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
         });
 
-        // Also allow clicking anywhere to start
-        this.input.on('pointerdown', () => {
-            this.scene.start('GameScene');
+        // Play button click handler
+        let buttonClicked = false;
+
+        playCircle.on('pointerdown', () => {
+            if (buttonClicked) return; // prevent double-click
+            buttonClicked = true;
+
+            // This click unlocks the browser audio context (AUDIO-03)
+            this.cameras.main.fadeOut(300, 0, 0, 0);
+            this.cameras.main.once(
+                Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,
+                () => {
+                    this.scene.start('GameScene');
+                }
+            );
         });
     }
 }

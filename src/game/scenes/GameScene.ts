@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { generateAllTextures, createNumberBlockSprite } from '../rendering/NumberBlockRenderer';
+import { createBackground } from '../rendering/BackgroundRenderer';
 import { PlayerBlock } from '../entities/PlayerBlock';
 import { InputHandler } from '../systems/InputHandler';
 import { RespawnSystem } from '../systems/RespawnSystem';
@@ -35,6 +36,9 @@ export class GameScene extends Phaser.Scene {
 
         // Physics world bounds
         this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+        // --- Background decorations (behind everything) ---
+        createBackground(this, WORLD_WIDTH, WORLD_HEIGHT);
 
         // --- Platforms ---
         this.platforms = this.physics.add.staticGroup();
