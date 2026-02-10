@@ -5,13 +5,13 @@
 See: .planning/PROJECT.md (updated 2026-02-10)
 
 **Core value:** Solving math puzzles by physically transforming -- combining blocks to add, splitting to subtract -- so the player *does* math rather than answering questions about it.
-**Current focus:** Phase 1 complete, ready to verify
+**Current focus:** Phase 1 complete, ready to plan Phase 2
 
 ## Current Position
 
 Phase: 1 of 4 (Foundation + Movement)
 Plan: 2 of 2 in current phase
-Status: Phase execution complete, pending verification
+Status: Phase 1 verified and complete
 Last activity: 2026-02-10 -- Completed 01-02-PLAN.md (player movement, start screen, backgrounds)
 
 Progress: [##........] 25%
@@ -66,5 +66,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-10
-Stopped at: Phase 1 execution complete, running verification
-Resume file: .planning/phases/01-foundation-movement/01-02-SUMMARY.md
+Stopped at: Phase 1 verified and complete, ready to plan Phase 2
+Resume file: .planning/phases/01-foundation-movement/01-VERIFICATION.md
