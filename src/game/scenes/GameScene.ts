@@ -369,7 +369,7 @@ export class GameScene extends Phaser.Scene {
 
         this.stateMachine.transition('CHOOSING_SPLIT');
 
-        const options = this.numberManager.getDecompositions(this.player.getNumber(), 3);
+        const options = this.numberManager.getDecompositions(this.player.getNumber());
 
         EventBus.emit('show-split-chooser', {
             currentNumber: this.player.getNumber(),
@@ -384,7 +384,7 @@ export class GameScene extends Phaser.Scene {
     private handleSplitBackToStep1(): void {
         if (this.stateMachine.current !== 'CHOOSING_SPLIT') return;
 
-        const options = this.numberManager.getDecompositions(this.player.getNumber(), 3);
+        const options = this.numberManager.getDecompositions(this.player.getNumber());
 
         EventBus.emit('show-split-chooser', {
             currentNumber: this.player.getNumber(),

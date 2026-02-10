@@ -82,69 +82,66 @@ export class SplitChooser {
         title.setScrollFactor(0);
         this.container!.add(title);
 
-        const optionHeight = 110;
-        const spacing = 20;
-        const totalHeight = options.length * optionHeight + (options.length - 1) * spacing;
-        const startY = h / 2 - totalHeight / 2 + 10;
+        // Grid layout: 2 columns when 5+ options, 1 column otherwise
+        const cols = options.length >= 5 ? 2 : 1;
+        const rows = Math.ceil(options.length / cols);
+        const cellW = 260;
+        const cellH = 80;
+        const gapX = 20;
+        const gapY = 14;
+        const gridW = cols * cellW + (cols - 1) * gapX;
+        const gridH = rows * cellH + (rows - 1) * gapY;
+        const gridStartX = w / 2 - gridW / 2 + cellW / 2;
+        const gridStartY = h / 2 - gridH / 2 + cellH / 2 + 10;
 
         for (let i = 0; i < options.length; i++) {
             const pair = options[i];
-            const rowY = startY + i * (optionHeight + spacing);
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const cellX = gridStartX + col * (cellW + gapX);
+            const cellY = gridStartY + row * (cellH + gapY);
 
-            // Create a sub-container for each option row
-            const rowContainer = this.scene.add.container(w / 2, rowY);
+            const cellContainer = this.scene.add.container(cellX, cellY);
 
-            // Rounded rectangle background as click target (280x100 minimum)
+            // Rounded rectangle background
             const bg = this.scene.add.graphics();
-            const bgW = 300;
-            const bgH = 100;
             bg.fillStyle(0x4488cc, 0.85);
-            bg.fillRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 14);
-            rowContainer.add(bg);
+            bg.fillRoundedRect(-cellW / 2, -cellH / 2, cellW, cellH, 12);
+            cellContainer.add(bg);
 
-            // Invisible hit zone for interaction
-            const hitZone = this.scene.add.rectangle(0, 0, bgW, bgH);
+            // Hit zone
+            const hitZone = this.scene.add.rectangle(0, 0, cellW, cellH);
             hitZone.setInteractive({ useHandCursor: true });
             hitZone.setAlpha(0.001);
-            rowContainer.add(hitZone);
+            cellContainer.add(hitZone);
 
-            // Left mini Numberblock sprite (80x80 target)
-            const leftKey = 'numberblock-' + pair[0];
-            const leftSprite = this.scene.add.image(-80, 0, leftKey);
-            this.scaleToFit(leftSprite, 70, 70);
-            rowContainer.add(leftSprite);
+            // Left mini Numberblock
+            const leftSprite = this.scene.add.image(-70, 0, 'numberblock-' + pair[0]);
+            this.scaleToFit(leftSprite, 55, 55);
+            cellContainer.add(leftSprite);
 
-            // "+" text between
+            // "+" text
             const plusText = this.scene.add.text(0, 0, '+', {
-                fontSize: '36px',
+                fontSize: '28px',
                 fontFamily: 'Arial Black',
                 color: '#ffffff',
                 stroke: '#333333',
-                strokeThickness: 4,
+                strokeThickness: 3,
             }).setOrigin(0.5);
-            rowContainer.add(plusText);
+            cellContainer.add(plusText);
 
-            // Right mini Numberblock sprite (80x80 target)
-            const rightKey = 'numberblock-' + pair[1];
-            const rightSprite = this.scene.add.image(80, 0, rightKey);
-            this.scaleToFit(rightSprite, 70, 70);
-            rowContainer.add(rightSprite);
+            // Right mini Numberblock
+            const rightSprite = this.scene.add.image(70, 0, 'numberblock-' + pair[1]);
+            this.scaleToFit(rightSprite, 55, 55);
+            cellContainer.add(rightSprite);
 
-            this.container!.add(rowContainer);
+            this.container!.add(cellContainer);
 
-            // Hover: scale the whole row
-            hitZone.on('pointerover', () => {
-                rowContainer.setScale(1.08);
-            });
-            hitZone.on('pointerout', () => {
-                rowContainer.setScale(1.0);
-            });
+            hitZone.on('pointerover', () => { cellContainer.setScale(1.06); });
+            hitZone.on('pointerout', () => { cellContainer.setScale(1.0); });
 
-            // Click: if symmetric (e.g. 2+2), skip step 2 and choose immediately.
-            // Otherwise advance to Step 2 to pick which half to keep.
             hitZone.on('pointerdown', () => {
                 if (pair[0] === pair[1]) {
-                    // Symmetric split -- both halves identical, no choice needed
                     onChoose(pair, 0);
                     this.hide();
                 } else {
@@ -153,8 +150,8 @@ export class SplitChooser {
             });
         }
 
-        // Cancel "X" button -- top-right of the panel area
-        this.addCancelButton(w / 2 + 170, startY - 60);
+        // Cancel "X" button
+        this.addCancelButton(w / 2 + gridW / 2 + 30, gridStartY - cellH / 2 - 50);
     }
 
     /**
