@@ -26,6 +26,7 @@ export class GameScene extends Phaser.Scene {
     private vfx!: VFXSystem;
     private npcGroup!: Phaser.Physics.Arcade.Group;
     private jumpTarget: NPCBlock | null = null; // NPC we're jumping toward for combine
+    private pendingCombineTarget: NPCBlock | null = null; // NPC we're walking toward before jumping
 
     // Bound EventBus listener references for cleanup
     private onSplitRequested!: () => void;
@@ -50,6 +51,7 @@ export class GameScene extends Phaser.Scene {
         this.vfx = undefined!;
         this.npcGroup = undefined!;
         this.jumpTarget = null;
+        this.pendingCombineTarget = null;
         this.wasPlayerAirborne = false;
     }
 
@@ -134,6 +136,7 @@ export class GameScene extends Phaser.Scene {
         // --- Input handler ---
         this.inputHandler = new InputHandler(this, this.player);
         this.inputHandler.setStateMachine(this.stateMachine);
+        this.inputHandler.setPlatforms(this.platforms);
 
         // --- Respawn system ---
         this.respawnSystem = new RespawnSystem(this.player, WORLD_HEIGHT, this.inputHandler);
@@ -201,6 +204,7 @@ export class GameScene extends Phaser.Scene {
             }
             this.input.off('gameobjectdown');
             this.jumpTarget = null;
+            this.pendingCombineTarget = null;
             EventBus.off('split-requested', this.onSplitRequested);
             EventBus.off('split-chosen', this.onSplitChosen);
             EventBus.off('split-cancelled', this.onSplitCancelled);
@@ -274,8 +278,10 @@ export class GameScene extends Phaser.Scene {
         EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
     }
 
+    private static readonly JUMP_RANGE = 120; // px — close enough to start jump arc
+
     /**
-     * Handle clicking on an NPC: make the player jump/arc toward the NPC to land on top.
+     * Handle clicking on an NPC: walk toward it first, then jump/arc to combine.
      */
     private handleNPCClick(npc: NPCBlock): void {
         // Guard: only from IDLE/WALKING states
@@ -297,24 +303,38 @@ export class GameScene extends Phaser.Scene {
             return;
         }
 
+        const absDx = Math.abs(npc.x - this.player.x);
+
+        if (absDx <= GameScene.JUMP_RANGE) {
+            // Already close — jump immediately
+            this.launchCombineJump(npc);
+        } else {
+            // Far away — walk toward NPC first, jump when close
+            this.pendingCombineTarget = npc;
+            this.inputHandler.setTarget(npc.x, npc.y);
+        }
+    }
+
+    /**
+     * Launch the jump arc toward an NPC for combining.
+     */
+    private launchCombineJump(npc: NPCBlock): void {
         this.stateMachine.transition('JUMPING_TO_COMBINE');
         this.jumpTarget = npc;
+        this.pendingCombineTarget = null;
 
-        // Cancel any click-to-move target in input handler
+        // Cancel click-to-move
         this.inputHandler.cancelTarget();
 
         const body = this.player.body as Phaser.Physics.Arcade.Body;
-
-        // Calculate horizontal distance and jump arc
         const dx = npc.x - this.player.x;
         const absDx = Math.abs(dx);
 
         // Walk toward the NPC at increased speed
-        const jumpSpeed = 280;
-        body.setVelocityX(dx > 0 ? jumpSpeed : -jumpSpeed);
+        body.setVelocityX(dx > 0 ? 280 : -280);
         this.player.setFlipX(dx < 0);
 
-        // Jump upward -- higher arc for farther targets, minimum for close ones
+        // Jump upward — higher arc for farther targets, minimum for close ones
         const jumpVel = Math.min(550, Math.max(400, 400 + absDx * 0.15));
         body.setVelocityY(-jumpVel);
     }
@@ -469,6 +489,19 @@ export class GameScene extends Phaser.Scene {
         }
         if (this.respawnSystem) {
             this.respawnSystem.update();
+        }
+
+        // Check if player has walked close enough to pending NPC combine target
+        if (this.pendingCombineTarget) {
+            if (!this.pendingCombineTarget.active) {
+                // NPC was destroyed while walking toward it
+                this.pendingCombineTarget = null;
+            } else {
+                const dist = Math.abs(this.player.x - this.pendingCombineTarget.x);
+                if (dist <= GameScene.JUMP_RANGE) {
+                    this.launchCombineJump(this.pendingCombineTarget);
+                }
+            }
         }
 
         // Check for jump-to-combine arc tracking
