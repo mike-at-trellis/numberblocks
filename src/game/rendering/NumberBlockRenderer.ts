@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BLOCK_SIZE, BLOCK_GAP, MAX_DISPLAY_HEIGHT, getColor, getLayout } from '../data/numberblocks';
+import { BLOCK_SIZE, BLOCK_GAP, MAX_DISPLAY_HEIGHT, getColor, getLayout, getBlockColors } from '../data/numberblocks';
 
 /**
  * Generates a single cached texture for Numberblock `n`.
@@ -15,6 +15,7 @@ export function generateNumberBlockTexture(scene: Phaser.Scene, n: number): stri
 
     const layout = getLayout(n);
     const color = getColor(n);
+    const blockColors = getBlockColors(n);
     const size = BLOCK_SIZE;
     const gap = BLOCK_GAP;
     const cell = size + gap;
@@ -43,7 +44,9 @@ export function generateNumberBlockTexture(scene: Phaser.Scene, n: number): stri
             const bx = xOff + col * cell;
             const by = (layout.rows - 1 - row) * cell;
 
-            gfx.fillStyle(color, 1);
+            // Use per-block color (rainbow for 7, uniform for others)
+            const blockColor = blockColors[blocksDrawn] ?? color;
+            gfx.fillStyle(blockColor, 1);
             gfx.fillRoundedRect(bx, by, size, size, 4);
             gfx.lineStyle(2, 0x000000, 0.3);
             gfx.strokeRoundedRect(bx, by, size, size, 4);

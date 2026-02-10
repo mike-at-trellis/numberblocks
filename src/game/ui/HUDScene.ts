@@ -10,7 +10,6 @@ import { SplitChooser } from './SplitChooser';
 export class HUDScene extends Phaser.Scene {
     private numberDisplay!: Phaser.GameObjects.Text;
     private undoButton!: Phaser.GameObjects.Image;
-    private resetButton!: Phaser.GameObjects.Image;
     private homeButton!: Phaser.GameObjects.Image;
     private splitButton!: Phaser.GameObjects.Image;
     private splitChooser!: SplitChooser;
@@ -63,22 +62,8 @@ export class HUDScene extends Phaser.Scene {
             EventBus.emit('undo-requested');
         });
 
-        // Reset button -- next to undo
-        this.resetButton = this.add.image(screenW - 130, screenH - 50, 'icon-reset');
-        this.resetButton.setDisplaySize(60, 60);
-        this.resetButton.setInteractive({ useHandCursor: true });
-        this.resetButton.on('pointerover', () => {
-            this.resetButton.setScale(this.resetButton.scaleX * 1.1, this.resetButton.scaleY * 1.1);
-        });
-        this.resetButton.on('pointerout', () => {
-            this.resetButton.setDisplaySize(60, 60);
-        });
-        this.resetButton.on('pointerdown', () => {
-            EventBus.emit('reset-requested');
-        });
-
-        // Home button -- next to reset
-        this.homeButton = this.add.image(screenW - 200, screenH - 50, 'icon-home');
+        // Home button -- next to undo
+        this.homeButton = this.add.image(screenW - 130, screenH - 50, 'icon-home');
         this.homeButton.setDisplaySize(60, 60);
         this.homeButton.setInteractive({ useHandCursor: true });
         this.homeButton.on('pointerover', () => {
@@ -88,14 +73,19 @@ export class HUDScene extends Phaser.Scene {
             this.homeButton.setDisplaySize(60, 60);
         });
         this.homeButton.on('pointerdown', () => {
-            // Use the global scene manager to avoid issues with stopping scenes mid-handler
-            this.game.scene.stop('GameScene');
-            this.game.scene.stop('HUDScene');
-            this.game.scene.start('StartScene');
+            // Defer scene transitions to next frame so this handler completes
+            // before the scene it belongs to is destroyed.
+            // We start StartScene first, then stop GameScene (whose shutdown stops HUDScene).
+            const sm = this.game.scene;
+            this.time.delayedCall(0, () => {
+                sm.start('StartScene');
+                sm.stop('GameScene');
+                sm.stop('HUDScene');
+            });
         });
 
         // Split button -- next to home (leftmost)
-        this.splitButton = this.add.image(screenW - 270, screenH - 50, 'icon-split');
+        this.splitButton = this.add.image(screenW - 200, screenH - 50, 'icon-split');
         this.splitButton.setDisplaySize(60, 60);
         this.splitButton.setInteractive({ useHandCursor: true });
         this.updateSplitButtonState();
@@ -184,23 +174,6 @@ export class HUDScene extends Phaser.Scene {
             gfx.fillTriangle(14, 5, 22, 8, 18, 15);
 
             gfx.generateTexture('icon-undo', 40, 40);
-            gfx.destroy();
-        }
-
-        // --- Reset icon: double arrow (rewind/replay style) ---
-        if (!this.textures.exists('icon-reset')) {
-            const gfx = this.add.graphics();
-
-            // Two leftward-pointing triangles (like a rewind/reset symbol)
-            gfx.fillStyle(0xffffff, 1);
-            // First triangle (left)
-            gfx.fillTriangle(4, 20, 18, 8, 18, 32);
-            // Second triangle (right)
-            gfx.fillTriangle(18, 20, 32, 8, 32, 32);
-            // Small vertical bar at the far left
-            gfx.fillRect(2, 10, 3, 20);
-
-            gfx.generateTexture('icon-reset', 40, 40);
             gfx.destroy();
         }
 

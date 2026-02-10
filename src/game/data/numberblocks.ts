@@ -5,9 +5,9 @@ const COLORS: Record<number, number> = {
     2:  0xff8800, // orange
     3:  0xffdd00, // yellow
     4:  0x00aa00, // green
-    5:  0x0055ff, // blue
+    5:  0x00aaff, // light blue / cyan (show-accurate)
     6:  0x8800cc, // purple
-    7:  0xff66aa, // pink
+    7:  0x00aa00, // rainbow (fallback color: green, used for arms)
     8:  0x8b4513, // brown
     9:  0x000088, // dark blue
     10: 0xffffff, // white
@@ -15,13 +15,38 @@ const COLORS: Record<number, number> = {
     12: 0xff8800, // orange (ones digit = 2)
     13: 0xffdd00, // yellow (ones digit = 3)
     14: 0x00aa00, // green (ones digit = 4)
-    15: 0x0055ff, // blue (ones digit = 5)
+    15: 0x00aaff, // light blue (ones digit = 5)
     16: 0x8800cc, // purple (ones digit = 6)
-    17: 0xff66aa, // pink (ones digit = 7)
+    17: 0x00aa00, // rainbow fallback (ones digit = 7)
     18: 0x8b4513, // brown (ones digit = 8)
     19: 0x000088, // dark blue (ones digit = 9)
     20: 0xffcc88, // apricot (special case)
 };
+
+// Rainbow colors for Numberblock 7 (bottom block to top block).
+// Each of the 7 blocks gets a different rainbow color.
+const RAINBOW_COLORS: number[] = [
+    0xff0000, // red (block 1, bottom)
+    0xff8800, // orange (block 2)
+    0xffdd00, // yellow (block 3)
+    0x00aa00, // green (block 4)
+    0x00aaff, // blue (block 5)
+    0x4400aa, // indigo (block 6)
+    0x8800cc, // violet (block 7, top)
+];
+
+/**
+ * Returns an array of per-block colors for Numberblock n.
+ * For most numbers, every block is the same color.
+ * For 7, each block is a different rainbow color.
+ */
+export function getBlockColors(n: number): number[] {
+    if (n === 7) {
+        return RAINBOW_COLORS;
+    }
+    const color = COLORS[n] ?? 0xcccccc;
+    return new Array(n).fill(color);
+}
 
 // Show-faithful layouts for numbers 1-20
 const LAYOUTS: Record<number, { cols: number; rows: number }> = {
@@ -68,7 +93,7 @@ export function getLayout(n: number): { cols: number; rows: number } {
 
 /** Returns text color -- dark for light-colored numbers, white for dark */
 export function getTextColor(n: number): string {
-    const lightNumbers = [3, 7, 10, 20]; // yellow, pink, white, apricot
+    const lightNumbers = [3, 10, 20]; // yellow, white, apricot
     if (lightNumbers.includes(n)) {
         return '#333333';
     }

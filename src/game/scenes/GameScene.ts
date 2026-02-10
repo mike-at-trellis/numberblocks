@@ -33,7 +33,6 @@ export class GameScene extends Phaser.Scene {
     private onSplitCancelled!: () => void;
     private onSplitBackToStep1!: () => void;
     private onUndoRequested!: () => void;
-    private onResetRequested!: () => void;
 
     constructor() {
         super({ key: 'GameScene' });
@@ -181,14 +180,12 @@ export class GameScene extends Phaser.Scene {
         this.onSplitCancelled = () => this.stateMachine.transition('IDLE');
         this.onSplitBackToStep1 = () => this.handleSplitBackToStep1();
         this.onUndoRequested = () => this.handleUndo();
-        this.onResetRequested = () => this.handleReset();
 
         EventBus.on('split-requested', this.onSplitRequested);
         EventBus.on('split-chosen', this.onSplitChosen);
         EventBus.on('split-cancelled', this.onSplitCancelled);
         EventBus.on('split-back-to-step1', this.onSplitBackToStep1);
         EventBus.on('undo-requested', this.onUndoRequested);
-        EventBus.on('reset-requested', this.onResetRequested);
 
         // Clean up on scene shutdown
         this.events.on('shutdown', () => {
@@ -202,7 +199,6 @@ export class GameScene extends Phaser.Scene {
             EventBus.off('split-cancelled', this.onSplitCancelled);
             EventBus.off('split-back-to-step1', this.onSplitBackToStep1);
             EventBus.off('undo-requested', this.onUndoRequested);
-            EventBus.off('reset-requested', this.onResetRequested);
             this.scene.stop('HUDScene');
         });
     }
@@ -455,36 +451,6 @@ export class GameScene extends Phaser.Scene {
 
         EventBus.emit('player-number-changed', { number: action.playerBefore });
         EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
-    }
-
-    private handleReset(): void {
-        // Guard: can't reset during animations
-        if (this.stateMachine.isLocked) return;
-
-        // Destroy all current NPCs
-        this.npcGroup.clear(true, true);
-
-        // Get initial state
-        const initial = this.actionStack.getInitialState();
-        if (!initial) return;
-
-        // Restore player number
-        this.player.setNumber(initial.playerNumber);
-
-        // Recreate all initial NPCs
-        for (const npcDef of initial.npcs) {
-            const npcBlock = new NPCBlock(this, npcDef.x, npcDef.y, npcDef.n);
-            npcBlock.setDepth(5);
-            this.npcGroup.add(npcBlock);
-            this.physics.add.collider(npcBlock, this.platforms);
-        }
-
-        // Clear the action stack
-        this.actionStack.clear();
-
-        // Notify UI
-        EventBus.emit('player-number-changed', { number: initial.playerNumber });
-        EventBus.emit('undo-state-changed', { canUndo: false });
     }
 
     update(): void {

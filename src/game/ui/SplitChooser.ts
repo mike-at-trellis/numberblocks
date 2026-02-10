@@ -140,9 +140,16 @@ export class SplitChooser {
                 rowContainer.setScale(1.0);
             });
 
-            // Click: advance to Step 2 with this pair
+            // Click: if symmetric (e.g. 2+2), skip step 2 and choose immediately.
+            // Otherwise advance to Step 2 to pick which half to keep.
             hitZone.on('pointerdown', () => {
-                this.showStep2(pair, onChoose, w, h);
+                if (pair[0] === pair[1]) {
+                    // Symmetric split -- both halves identical, no choice needed
+                    onChoose(pair, 0);
+                    this.hide();
+                } else {
+                    this.showStep2(pair, onChoose, w, h);
+                }
             });
         }
 
