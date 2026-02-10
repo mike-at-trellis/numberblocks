@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { StartScene } from './scenes/StartScene';
+import { HubScene } from './scenes/HubScene';
 import { GameScene } from './scenes/GameScene';
 import { HUDScene } from './ui/HUDScene';
+import { CutsceneScene } from './scenes/CutsceneScene';
 
 const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -20,7 +22,7 @@ const config: Phaser.Types.Core.GameConfig = {
             debug: false
         }
     },
-    scene: [StartScene, GameScene, HUDScene]
+    scene: [StartScene, HubScene, GameScene, HUDScene, CutsceneScene]
 };
 
 export function StartGame(parent: string): Phaser.Game {

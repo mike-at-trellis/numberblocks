@@ -84,7 +84,7 @@ export class StartScene extends Phaser.Scene {
             this.cameras.main.once(
                 Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,
                 () => {
-                    this.scene.start('GameScene');
+                    this.scene.start('HubScene', { completedLevels: [] });
                 }
             );
         });

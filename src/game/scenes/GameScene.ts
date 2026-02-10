@@ -29,6 +29,8 @@ export class GameScene extends Phaser.Scene {
     private personality!: NPCPersonality;
     private celebration!: CelebrationSystem;
     private npcGroup!: Phaser.Physics.Arcade.Group;
+    /** Current level ID (stored for Phase 4 level-specific loading) */
+    public levelId: number = 1;
     private jumpTarget: NPCBlock | null = null; // NPC we're jumping toward for combine
     private pendingCombineTarget: NPCBlock | null = null; // NPC we're walking toward before jumping
 
@@ -44,7 +46,8 @@ export class GameScene extends Phaser.Scene {
         super({ key: 'GameScene' });
     }
 
-    init(): void {
+    init(data?: { levelId?: number }): void {
+        this.levelId = data?.levelId ?? 1;
         // Reset per-scene state on every start/restart (research Pitfall 4)
         this.player = undefined!;
         this.inputHandler = undefined!;
