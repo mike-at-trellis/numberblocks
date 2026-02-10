@@ -33,6 +33,7 @@ export class GameScene extends Phaser.Scene {
     private onSplitCancelled!: () => void;
     private onSplitBackToStep1!: () => void;
     private onUndoRequested!: () => void;
+    private onHomeRequested!: () => void;
 
     constructor() {
         super({ key: 'GameScene' });
@@ -187,12 +188,18 @@ export class GameScene extends Phaser.Scene {
         this.onSplitCancelled = () => this.stateMachine.transition('IDLE');
         this.onSplitBackToStep1 = () => this.handleSplitBackToStep1();
         this.onUndoRequested = () => this.handleUndo();
+        this.onHomeRequested = () => {
+            // GameScene.scene.start stops GameScene and starts StartScene.
+            // GameScene's shutdown handler stops HUDScene.
+            this.scene.start('StartScene');
+        };
 
         EventBus.on('split-requested', this.onSplitRequested);
         EventBus.on('split-chosen', this.onSplitChosen);
         EventBus.on('split-cancelled', this.onSplitCancelled);
         EventBus.on('split-back-to-step1', this.onSplitBackToStep1);
         EventBus.on('undo-requested', this.onUndoRequested);
+        EventBus.on('home-requested', this.onHomeRequested);
 
         // Clean up on scene shutdown
         this.events.on('shutdown', () => {
@@ -206,6 +213,7 @@ export class GameScene extends Phaser.Scene {
             EventBus.off('split-cancelled', this.onSplitCancelled);
             EventBus.off('split-back-to-step1', this.onSplitBackToStep1);
             EventBus.off('undo-requested', this.onUndoRequested);
+            EventBus.off('home-requested', this.onHomeRequested);
             this.scene.stop('HUDScene');
         });
     }

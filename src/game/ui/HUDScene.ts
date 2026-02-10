@@ -73,15 +73,7 @@ export class HUDScene extends Phaser.Scene {
             this.homeButton.setDisplaySize(60, 60);
         });
         this.homeButton.on('pointerdown', () => {
-            // Defer scene transitions to next frame so this handler completes
-            // before the scene it belongs to is destroyed.
-            // We start StartScene first, then stop GameScene (whose shutdown stops HUDScene).
-            const sm = this.game.scene;
-            this.time.delayedCall(0, () => {
-                sm.start('StartScene');
-                sm.stop('GameScene');
-                sm.stop('HUDScene');
-            });
+            EventBus.emit('home-requested');
         });
 
         // Split button -- next to home (leftmost)
