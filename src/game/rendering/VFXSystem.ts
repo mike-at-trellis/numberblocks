@@ -9,6 +9,7 @@ export class VFXSystem {
     private scene: Phaser.Scene;
     private combineEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
     private splitEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
+    private confettiEmitter: Phaser.GameObjects.Particles.ParticleEmitter;
 
     constructor(scene: Phaser.Scene) {
         this.scene = scene;
@@ -40,6 +41,20 @@ export class VFXSystem {
             emitting: false,
         });
         this.splitEmitter.setDepth(100);
+
+        // Confetti emitter -- multi-color rectangles for celebration
+        this.confettiEmitter = scene.add.particles(0, 0, 'particle-confetti', {
+            speed: { min: 100, max: 350 },
+            angle: { min: 220, max: 320 },
+            gravityY: 250,
+            rotate: { min: 0, max: 360 },
+            scale: { start: 1, end: 0.3 },
+            alpha: { start: 1, end: 0.6 },
+            lifespan: 2500,
+            tint: [0xff0000, 0xff8800, 0xffdd00, 0x00aa00, 0x0055ff, 0x8800cc, 0xff44aa],
+            emitting: false,
+        });
+        this.confettiEmitter.setDepth(200);
     }
 
     private generateParticleTextures(): void {
@@ -62,6 +77,15 @@ export class VFXSystem {
             gfx.fillPath();
 
             gfx.generateTexture('particle-star', 16, 16);
+            gfx.destroy();
+        }
+
+        // Confetti texture (small rectangle for celebration)
+        if (!this.scene.textures.exists('particle-confetti')) {
+            const gfx = this.scene.add.graphics();
+            gfx.fillStyle(0xffffff, 1);
+            gfx.fillRect(0, 0, 8, 12);
+            gfx.generateTexture('particle-confetti', 8, 12);
             gfx.destroy();
         }
 
@@ -105,6 +129,92 @@ export class VFXSystem {
                 onComplete();
             },
         });
+    }
+
+    /**
+     * Burst confetti particles at (x, y) for celebration.
+     */
+    playConfetti(x: number, y: number): void {
+        this.confettiEmitter.explode(80, x, y);
+    }
+
+    /**
+     * Full-screen white flash effect for celebration moments.
+     */
+    playScreenFlash(): void {
+        const cam = this.scene.cameras.main;
+        const flashX = cam.scrollX + cam.width / 2;
+        const flashY = cam.scrollY + cam.height / 2;
+        const flash = this.scene.add.rectangle(flashX, flashY, cam.width, cam.height, 0xffffff, 0.5);
+        flash.setDepth(199);
+        flash.setScrollFactor(0);
+        this.scene.tweens.add({
+            targets: flash,
+            alpha: 0,
+            duration: 200,
+            ease: 'Quad.easeOut',
+            onComplete: () => {
+                flash.destroy();
+            },
+        });
+    }
+
+    /**
+     * Make all targets dance: bounce up then sway side-to-side.
+     * Calls onComplete after the first target's animation finishes.
+     */
+    playDanceAll(targets: Phaser.GameObjects.Sprite[], onComplete: () => void): void {
+        if (targets.length === 0) {
+            onComplete();
+            return;
+        }
+
+        let completeFired = false;
+
+        for (let i = 0; i < targets.length; i++) {
+            const target = targets[i];
+            if (!target || !target.active) continue;
+
+            const startY = target.y;
+            const isFirst = i === 0;
+
+            this.scene.tweens.chain({
+                targets: target,
+                tweens: [
+                    {
+                        y: startY - 20,
+                        duration: 200,
+                        yoyo: true,
+                        ease: 'Back.easeOut',
+                    },
+                    {
+                        angle: -10,
+                        duration: 150,
+                        yoyo: true,
+                        ease: 'Sine.easeInOut',
+                    },
+                    {
+                        angle: 10,
+                        duration: 150,
+                        yoyo: true,
+                        ease: 'Sine.easeInOut',
+                    },
+                    {
+                        angle: -10,
+                        duration: 150,
+                        yoyo: true,
+                        ease: 'Sine.easeInOut',
+                    },
+                ],
+                onComplete: () => {
+                    target.setAngle(0);
+                    if (isFirst && !completeFired) {
+                        completeFired = true;
+                        onComplete();
+                    }
+                },
+            });
+        }
     }
 
     /**

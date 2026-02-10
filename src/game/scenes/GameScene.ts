@@ -10,6 +10,7 @@ import { NumberManager } from '../managers/NumberManager';
 import { ActionStack } from '../managers/ActionStack';
 import { VFXSystem } from '../rendering/VFXSystem';
 import { NPCPersonality } from '../systems/NPCPersonality';
+import { CelebrationSystem } from '../systems/CelebrationSystem';
 import { EventBus } from '../EventBus';
 
 const WORLD_WIDTH = 3200;
@@ -26,6 +27,7 @@ export class GameScene extends Phaser.Scene {
     private actionStack!: ActionStack;
     private vfx!: VFXSystem;
     private personality!: NPCPersonality;
+    private celebration!: CelebrationSystem;
     private npcGroup!: Phaser.Physics.Arcade.Group;
     private jumpTarget: NPCBlock | null = null; // NPC we're jumping toward for combine
     private pendingCombineTarget: NPCBlock | null = null; // NPC we're walking toward before jumping
@@ -36,6 +38,7 @@ export class GameScene extends Phaser.Scene {
     private onSplitCancelled!: () => void;
     private onSplitBackToStep1!: () => void;
     private onUndoRequested!: () => void;
+    private onCelebrationTriggered!: () => void;
 
     constructor() {
         super({ key: 'GameScene' });
@@ -52,6 +55,7 @@ export class GameScene extends Phaser.Scene {
         this.actionStack = undefined!;
         this.vfx = undefined!;
         this.personality = undefined!;
+        this.celebration = undefined!;
         this.npcGroup = undefined!;
         this.jumpTarget = null;
         this.pendingCombineTarget = null;
@@ -139,6 +143,9 @@ export class GameScene extends Phaser.Scene {
         // --- NPC Personality system ---
         this.personality = new NPCPersonality(this, this.player, this.stateMachine);
 
+        // --- Celebration system ---
+        this.celebration = new CelebrationSystem(this, this.vfx);
+
         // --- Input handler ---
         this.inputHandler = new InputHandler(this, this.player);
         this.inputHandler.setStateMachine(this.stateMachine);
@@ -204,6 +211,15 @@ export class GameScene extends Phaser.Scene {
         EventBus.on('split-back-to-step1', this.onSplitBackToStep1);
         EventBus.on('undo-requested', this.onUndoRequested);
 
+        // --- Celebration trigger (EventBus + debug key) ---
+        this.onCelebrationTriggered = () => this.handleCelebration();
+        EventBus.on('trigger-celebration', this.onCelebrationTriggered);
+
+        const celebKey = this.input.keyboard!.addKey('C');
+        celebKey.on('down', () => {
+            EventBus.emit('trigger-celebration');
+        });
+
         // Clean up on scene shutdown
         this.events.on('shutdown', () => {
             if (this.personality) {
@@ -220,6 +236,7 @@ export class GameScene extends Phaser.Scene {
             EventBus.off('split-cancelled', this.onSplitCancelled);
             EventBus.off('split-back-to-step1', this.onSplitBackToStep1);
             EventBus.off('undo-requested', this.onUndoRequested);
+            EventBus.off('trigger-celebration', this.onCelebrationTriggered);
         });
     }
 
@@ -488,6 +505,24 @@ export class GameScene extends Phaser.Scene {
 
         EventBus.emit('player-number-changed', { number: action.playerBefore });
         EventBus.emit('undo-state-changed', { canUndo: this.actionStack.canUndo });
+    }
+
+    private handleCelebration(): void {
+        if (!this.stateMachine.canTransition('CELEBRATING')) return;
+        this.stateMachine.transition('CELEBRATING');
+
+        this.celebration.playCelebration(
+            {
+                npcs: this.npcGroup.getChildren() as NPCBlock[],
+                player: this.player,
+                revealNumber: 4,
+                revealX: this.player.x + 150,
+                revealY: GROUND_Y,
+            },
+            () => {
+                this.stateMachine.transition('IDLE');
+            }
+        );
     }
 
     update(): void {
