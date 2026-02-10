@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { generateAllTextures, createNumberBlockSprite } from '../rendering/NumberBlockRenderer';
 import { SaveManager } from '../managers/SaveManager';
+import { AudioManager } from '../managers/AudioManager';
 
 export class StartScene extends Phaser.Scene {
     constructor() {
@@ -18,6 +19,13 @@ export class StartScene extends Phaser.Scene {
 
         // Generate and cache all Numberblock textures so GameScene doesn't need to
         generateAllTextures(this);
+
+        // Start hub music on the splash screen
+        const audioManager = new AudioManager(this);
+        audioManager.startHubMusic();
+        this.events.on('shutdown', () => {
+            audioManager.stopMusic();
+        });
 
         const cx = this.scale.width / 2;
         const cy = this.scale.height / 2;
