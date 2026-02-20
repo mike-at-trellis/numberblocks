@@ -8,7 +8,7 @@ const COLORS: Record<number, number> = {
     5:  0x00aaff, // light blue / cyan (show-accurate)
     6:  0x8800cc, // purple
     7:  0x00aa00, // rainbow (fallback color: green, used for arms)
-    8:  0x9944cc, // purple
+    8:  0xe846d5, // Pink
     9:  0x000088, // dark blue
     10: 0xffffff, // white
     11: 0xff0000, // red (ones digit = 1)
@@ -35,6 +35,18 @@ export const RAINBOW_COLORS: number[] = [
     0x8800cc, // violet (block 7, top)
 ];
 
+export const GREYS: number[] = [
+    0x999999,
+    0x999999,
+    0x999999,
+    0x777777,
+    0x777777,
+    0x777777,
+    0x555555,
+    0x555555,
+    0x555555,
+];
+
 /**
  * Returns an array of per-block colors for Numberblock n.
  * For most numbers, every block is the same color.
@@ -43,6 +55,9 @@ export const RAINBOW_COLORS: number[] = [
 export function getBlockColors(n: number): number[] {
     if (n === 7) {
         return RAINBOW_COLORS;
+    }
+    if (n === 9) {
+        return GREYS;
     }
     const color = COLORS[n] ?? 0xcccccc;
     return new Array(n).fill(color);

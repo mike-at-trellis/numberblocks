@@ -86,7 +86,7 @@ export class AudioManager {
 
     // ─── Music (MP3 playback via Phaser) ────────────────────────
 
-    private static readonly MUSIC_VOLUME = 0.6;
+    private static readonly MUSIC_VOLUME = 0.2;
 
     /** Switch to a track (no-op if already playing the same one) */
     private playTrack(key: string): void {
