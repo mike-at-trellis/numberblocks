@@ -577,6 +577,7 @@ export class GameScene extends Phaser.Scene {
         npcBlock.setDepth(5);
         this.npcGroup.add(npcBlock);
         this.physics.add.collider(npcBlock, this.platforms);
+        this.personality.register(npcBlock);
 
         // Play split VFX and return to IDLE when done
         this.vfx.playSplitEffect(this.player.x, this.player.y, () => {
@@ -602,6 +603,7 @@ export class GameScene extends Phaser.Scene {
             npcBlock.setDepth(5);
             this.npcGroup.add(npcBlock);
             this.physics.add.collider(npcBlock, this.platforms);
+            this.personality.register(npcBlock);
         } else if (action.type === 'split') {
             // Undo split: find and destroy the spawned NPC, restore player
             const children = this.npcGroup.getChildren() as NPCBlock[];

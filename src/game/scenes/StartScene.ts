@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { generateAllTextures, createNumberBlockSprite } from '../rendering/NumberBlockRenderer';
+import { preloadSpriteSheets, createSpriteAnimations } from '../data/spriteAnimations';
 import { SaveManager } from '../managers/SaveManager';
 import { AudioManager } from '../managers/AudioManager';
 
@@ -12,6 +13,7 @@ export class StartScene extends Phaser.Scene {
         this.load.image('nb-logo', 'assets/nb.jpg');
         this.load.audio('music-game', 'assets/in-game.mp3');
         this.load.audio('music-hub', 'assets/splash-etc.mp3');
+        preloadSpriteSheets(this);
     }
 
     create(): void {
@@ -19,6 +21,7 @@ export class StartScene extends Phaser.Scene {
 
         // Generate and cache all Numberblock textures so GameScene doesn't need to
         generateAllTextures(this);
+        createSpriteAnimations(this);
 
         // Start hub music on the splash screen (continues into HubScene)
         new AudioManager(this).startHubMusic();
@@ -42,11 +45,11 @@ export class StartScene extends Phaser.Scene {
 
         // Decorative Numberblocks standing on the ground
         const decorPositions = [
-            { n: 1, x: 150 },
-            { n: 2, x: 300 },
-            { n: 3, x: cx },     // center behind play button
+            { n: 6, x: 150 },
+            { n: 7, x: 300 },
+            { n: 8, x: cx },     // center behind play button
             { n: 4, x: 724 },
-            { n: 5, x: 874 },
+            { n: 9, x: 874 },
         ];
 
         for (const d of decorPositions) {

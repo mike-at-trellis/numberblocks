@@ -4,12 +4,16 @@ import { PlayerBlock } from '../entities/PlayerBlock';
 import { PlayerStateMachine } from './PlayerStateMachine';
 import { CHARACTER_DATA } from '../data/characters';
 import { SpeechBubble } from '../ui/SpeechBubble';
+import { SPRITE_ANIM_REGISTRY, hasSpriteAnims } from '../data/spriteAnimations';
 
 interface NPCTrackingState {
     idleTween: Phaser.Tweens.Tween | null;
     greeted: boolean;
     bubble: SpeechBubble | null;
     originalY: number;
+    /** Sprite idle animation cycling state */
+    spriteIdleTimer: Phaser.Time.TimerEvent | null;
+    spriteIdleIndex: number;
 }
 
 const GREETING_RANGE = 150;
@@ -37,6 +41,8 @@ export class NPCPersonality {
             greeted: false,
             bubble: null,
             originalY: npc.originalY,
+            spriteIdleTimer: null,
+            spriteIdleIndex: 0,
         };
         this.tracked.set(npc, state);
         this.startIdleAnimation(npc);
@@ -49,6 +55,10 @@ export class NPCPersonality {
         if (state.idleTween) {
             state.idleTween.stop();
             state.idleTween = null;
+        }
+        if (state.spriteIdleTimer) {
+            state.spriteIdleTimer.destroy();
+            state.spriteIdleTimer = null;
         }
         this.scene.tweens.killTweensOf(npc);
 
@@ -106,8 +116,8 @@ export class NPCPersonality {
                     state.bubble.destroy();
                 }
 
-                // Position bubble above the NPC (account for sprite height)
-                const bubbleY = state.originalY - (npc.displayHeight * npc.scaleY) - 20;
+                // Position bubble above the NPC, above the numberling
+                const bubbleY = state.originalY - (npc.displayHeight * npc.scaleY) - 60;
                 state.bubble = new SpeechBubble(
                     this.scene,
                     npc.x,
@@ -119,11 +129,17 @@ export class NPCPersonality {
     }
 
     private startIdleAnimation(npc: NPCBlock): void {
-        const charData = CHARACTER_DATA[npc.getNumber()];
-        if (!charData) return;
-
         const state = this.tracked.get(npc);
         if (!state) return;
+
+        // Use sprite idle animations if available
+        if (hasSpriteAnims(npc.getNumber())) {
+            this.startSpriteIdleCycle(npc, state);
+            return;
+        }
+
+        const charData = CHARACTER_DATA[npc.getNumber()];
+        if (!charData) return;
 
         // Guard against duplicate tweens
         if (state.idleTween) return;
@@ -302,10 +318,38 @@ export class NPCPersonality {
         }
     }
 
+    private startSpriteIdleCycle(npc: NPCBlock, state: NPCTrackingState): void {
+        const config = SPRITE_ANIM_REGISTRY[npc.getNumber()];
+        if (!config || config.idleAnims.length === 0) return;
+
+        const playNext = () => {
+            if (!npc.active) return;
+
+            const animKey = config.idleAnims[state.spriteIdleIndex % config.idleAnims.length];
+            state.spriteIdleIndex++;
+
+            npc.play(animKey);
+            npc.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+                if (!npc.active) return;
+                // Return to still texture
+                npc.anims.stop();
+                npc.setTexture(config.stillKey);
+                // Schedule next idle animation
+                state.spriteIdleTimer = this.scene.time.delayedCall(3000, playNext);
+            });
+        };
+
+        // Initial delay before first idle animation
+        state.spriteIdleTimer = this.scene.time.delayedCall(2000, playNext);
+    }
+
     destroy(): void {
         for (const [npc, state] of this.tracked) {
             if (state.idleTween) {
                 state.idleTween.stop();
+            }
+            if (state.spriteIdleTimer) {
+                state.spriteIdleTimer.destroy();
             }
             if (npc.active) {
                 this.scene.tweens.killTweensOf(npc);
